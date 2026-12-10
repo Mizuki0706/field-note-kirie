@@ -266,6 +266,11 @@
     transition:background-color .5s ease;
   }
   .o-card.highlight{ background-color:var(--teal-pale); }
+  /* 水族館のまとめ: 国外の記録と同じカードを4列で */
+  .aq-grid{ grid-template-columns:repeat(4,1fr); }
+  .aq-grid .o-card{ padding:22px 20px; }
+  .aq-grid .o-card .yr{ font-family:var(--serif); font-size:.8rem; color:var(--ink-soft); margin-top:8px; }
+  @media (max-width:980px){ .aq-grid{ grid-template-columns:repeat(2,1fr); } }
   .o-card .place{ font-size:.75rem; color:var(--teal-deep); letter-spacing:.06em; }
   .o-card h3{ font-size:1.05rem; margin-top:10px; }
   .o-card p{ font-size:.85rem; color:var(--ink-soft); margin-top:10px; }
@@ -611,10 +616,20 @@
 <section id="trips" hidden>
   <div class="wrap">
     <div class="section-head">
-      <h2>旅の記録</h2>
+      <h2>旅</h2>
       <p>地図に登録した旅の経路です。「地図で経路を見る」から、移動の様子を辿れます。</p>
     </div>
     <div id="tripEntries"></div>
+  </div>
+</section>
+
+<section id="aquariums" hidden>
+  <div class="wrap">
+    <div class="section-head">
+      <h2>水族館</h2>
+      <p>訪れた水族館のまとめです。</p>
+    </div>
+    <div class="overseas-grid aq-grid" id="aquariumGrid"></div>
   </div>
 </section>
 
@@ -678,6 +693,8 @@
     const id = pin.getAttribute('data-target');
     const target = document.getElementById(id);
     if(!target) return;
+    // アーカイブに載せていない記録は、地図ページでその地点を開く
+    if(target.hidden){ location.href = 'map.html#r=' + encodeURIComponent(id.replace('entry-', '')); return; }
     document.querySelectorAll('.entry.highlight').forEach(e => e.classList.remove('highlight'));
     target.scrollIntoView({behavior:'smooth', block:'center'});
     target.classList.add('highlight');
@@ -786,6 +803,15 @@
     return w;
   };
 
+  // アーカイブに載せるタグ（増やすときはここに足す）
+  const ARCHIVE_TAGS = ['出版物', '旅'];
+  // 水族館のまとめに載せるタグ
+  const AQUARIUM_TAG = '水族館';
+  // 最初から載っている記録のうち、アーカイブに載せないタグのものは隠す
+  document.querySelectorAll('#archive .entry').forEach(row => {
+    const t = row.querySelector('.tag'); if (t && ARCHIVE_TAGS.indexOf(t.textContent.trim()) < 0) row.hidden = true;
+  });
+
   // 1) 最初から載っている記録にも「地図で見る」を付ける
   BUILT.forEach(id => {
     const row = document.getElementById('entry-' + id); if (!row) return;
@@ -794,10 +820,22 @@
   });
 
   // 2) 地図に登録した地点
-  const dyn = document.getElementById('dynEntries'), ov = document.getElementById('overseasGrid');
+  const dyn = document.getElementById('dynEntries'), ov = document.getElementById('overseasGrid'), aq = document.getElementById('aquariumGrid');
   records.filter(r => BUILT.indexOf(r.id) < 0).forEach(r => {
     const id = 'entry-' + safe(r.id), link = mapLink('r=' + encodeURIComponent(r.id), '地図で見る →');
-    if (inJapan(r)) {
+    if (r.tag === AQUARIUM_TAG && aq) {
+      // 水族館は、アーカイブではなく「水族館」のまとめに並べる（国内・国外とも）
+      document.getElementById('aquariums').hidden = false;
+      const card = el('div', 'o-card'); card.id = id;
+      if (r.place && r.title && r.place !== r.title) card.appendChild(el('div', 'place', r.place));   // 名前と同じなら省く
+      card.appendChild(el('h3', '', r.title || r.place || ''));
+      if (r.yr) card.appendChild(el('div', 'yr', r.yr));
+      if (r.desc) card.appendChild(el('p', '', r.desc));
+      { const g = gallery(r); if (g) card.appendChild(g); }
+      card.appendChild(link);
+      aq.appendChild(card);
+    } else if (inJapan(r)) {
+      if (ARCHIVE_TAGS.indexOf(r.tag) < 0) return;   // アーカイブに載せないタグ
       const row = el('div', 'entry'); row.id = id;
       row.appendChild(el('div', 'place', r.place || ''));
       const body = el('div'), tl = el('div', 'title-line');
