@@ -99,7 +99,7 @@ footer{ background:var(--kami-deep); color:var(--kami-pale); border:0; }
 footer{ --kr-bg:var(--kami-deep); }
 
 /* ---------- 地図を切り絵に ---------- */
-.map-frame{ background:var(--kami-pale); border-color:transparent; }
+.map-frame{ background:url(img/kami.png) 0 0/256px 256px, var(--kami-pale); border-color:transparent; }   /* 海も色紙のむらに */
 .map-frame::before{ border-color:rgba(255,255,255,.6); }
 svg#japan-map{ filter:drop-shadow(2px 3px 0 rgba(31,89,87,.35)); }
 svg#japan-map .coast{ fill:var(--paper); stroke-width:1.2; }
