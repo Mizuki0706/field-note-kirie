@@ -114,3 +114,8 @@ svg#japan-map .coast{ fill:var(--paper); stroke-width:1.2; }
   .kr-pop, .kr-pop img{ opacity:1 !important; transform:none !important; clip-path:none !important; transition:none !important; }
   .cut-hero .ch-photo{ transform:none; transition:none; }
 }
+
+/* ===== 切り絵の丸（トップの地図の点） =====
+   色紙から切り抜いた丸に。紙のざらつき・わずかに歪んだ切り口・浮いた影は SVG フィルター #kamiCut */
+.pin circle.ring{ display:none; }
+.pin circle.dot{ filter:url(#kamiCut); }
