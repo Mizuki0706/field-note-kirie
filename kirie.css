@@ -77,14 +77,15 @@
 .ch-hills path{ filter:drop-shadow(0 -2px 2px rgba(20,19,16,.25)); }
 
 /* ---------- 紙を重ねたような区切り(ピンキングばさみの縁) ---------- */
-#scenery, #archive, #trips, #overseas, .about, footer{ position:relative; }
+#scenery, #archive, #trips, #aquariums, #overseas, .about, footer{ position:relative; }
 #scenery{ background:var(--washi); }
 #archive{ background:var(--paper); }
 #trips{ background:var(--washi-2); }
+#aquariums{ background:var(--paper); }
 #overseas{ background:#E3EEEC; }
 .about{ background:var(--washi); border:0; }
 footer{ background:var(--kami-deep); color:var(--kami-pale); border:0; }
-#scenery::before, #archive::before, #trips::before, #overseas::before, .about::before, footer::before{
+#scenery::before, #archive::before, #trips::before, #aquariums::before, #overseas::before, .about::before, footer::before{
   content:""; position:absolute; left:0; right:0; top:-13px; height:14px; pointer-events:none; z-index:1;
   background:
     linear-gradient(135deg, var(--kr-bg) 50%, transparent 50%) 0 100%/20px 14px repeat-x,
@@ -94,6 +95,7 @@ footer{ background:var(--kami-deep); color:var(--kami-pale); border:0; }
 #scenery{ --kr-bg:var(--washi); }
 #archive{ --kr-bg:var(--paper); }
 #trips{ --kr-bg:var(--washi-2); }
+#aquariums{ --kr-bg:var(--paper); }
 #overseas{ --kr-bg:#E3EEEC; }
 .about{ --kr-bg:var(--washi); }
 footer{ --kr-bg:var(--kami-deep); }
