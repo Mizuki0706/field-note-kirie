@@ -121,12 +121,12 @@
   }
   @keyframes popin{ to{ opacity:1; transform:scale(1); } }
   .mpin .ring{
-    position:absolute; left:-10px; top:-10px; width:20px; height:20px;
-    border:1px solid var(--pc, var(--teal)); border-radius:50%; opacity:.5;
+    position:absolute; left:-8px; top:-8px; width:16px; height:16px;
+    border:1px solid var(--pc, var(--teal)); border-radius:50%; opacity:.3;
     transition:transform .25s ease, opacity .25s ease;
   }
   .mpin .dot{
-    position:absolute; left:-4px; top:-4px; width:8px; height:8px;
+    position:absolute; left:-3px; top:-3px; width:6px; height:6px; opacity:.8;
     background:var(--pc, var(--teal)); border-radius:50%;
     transition:background-color .2s ease, transform .25s ease;
   }
@@ -150,15 +150,15 @@
     pointer-events:auto; cursor:pointer; outline:none; will-change:transform;
   }
   .mcl span{
-    position:absolute; left:-16px; top:-16px; width:32px; height:32px;
+    position:absolute; left:-12px; top:-12px; width:24px; height:24px; opacity:.75;
     border-radius:50%; background:var(--cc, var(--teal-deep)); color:var(--paper);
-    border:3px solid rgba(251,250,246,.85);
+    border:2px solid rgba(251,250,246,.85);
     box-shadow:0 0 0 1px var(--cc, var(--teal-deep));
     display:flex; align-items:center; justify-content:center;
-    font-family:var(--serif); font-size:.85rem;
-    transition:background-color .2s ease, transform .2s ease;
+    font-family:var(--serif); font-size:.72rem;
+    transition:background-color .2s ease, transform .2s ease, opacity .2s ease;
   }
-  .mcl:hover span, .mcl:focus-visible span{ transform:scale(1.14); filter:brightness(.88); }
+  .mcl:hover span, .mcl:focus-visible span{ transform:scale(1.14); filter:brightness(.88); opacity:1; }
 
   /* ---------- UI overlays ---------- */
   .ui{ position:absolute; z-index:20; }
@@ -235,6 +235,7 @@
   .trip .stn{ transition:opacity .3s ease; }
   .trip .stn .c{ fill:var(--paper); stroke:var(--indigo); stroke-width:1.6; }
   .trip.sel .stn .c{ fill:var(--indigo); stroke:var(--paper); stroke-width:2; }
+  .trip:not(.sel) .stn .c{ stroke-opacity:.5; stroke-width:1.3; }   /* 選んでいない旅の駅は控えめに */
   .trip .stn .n, .trip .stn .lb{ display:none; }
   .trip.sel .stn .n{ display:block; font-size:10px; fill:var(--paper); font-family:var(--serif); pointer-events:none; }
   .trip.sel .stn .lb{
@@ -317,7 +318,7 @@
   .editbadge button:hover{ background:var(--paper); color:var(--teal-deep); }
 
   /* ---------- scenery dots on the map ---------- */
-  #scenePins{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  #scenePins{ position:absolute; inset:0; pointer-events:none; overflow:hidden; --scene-c:#C8643B; }
   .spin{ position:absolute; left:0; top:0; width:0; height:0; pointer-events:auto; cursor:pointer; outline:none; will-change:transform; }
   .spin .sd{
     position:absolute; left:-5px; top:-5px; width:10px; height:10px; border-radius:50%;
@@ -325,6 +326,14 @@
     transition:transform .2s ease, background-color .2s ease;
   }
   .spin:hover .sd, .spin:focus-visible .sd{ transform:scale(1.55); background:var(--ink); }
+  /* 景色の点を主役にする: 写真の丸いサムネイルに朱色の輪。地点の点より手前に出す */
+  .spin .sd{
+    left:-17px; top:-17px; width:34px; height:34px; overflow:hidden; background:var(--scene-c);
+    border:2.5px solid var(--paper); box-shadow:0 0 0 2px var(--scene-c), 0 3px 8px rgba(40,39,34,.35);
+  }
+  .spin .sd img, .spin .sd video{ width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
+  .spin:hover .sd, .spin:focus-visible .sd{ transform:scale(1.25); background:var(--scene-c); }
+  .spin .sprev{ bottom:24px; }
   .spin .sprev{
     position:absolute; left:0; bottom:14px; width:208px; aspect-ratio:4/3; transform:translateX(-50%);
     border:2px solid var(--paper); box-shadow:0 2px 10px rgba(40,39,34,.25); background:var(--paper-deep);
@@ -334,7 +343,8 @@
   .spin:hover .sprev, .spin:focus-visible .sprev{ opacity:1; }
   /* 写真を出している間は、景色の層を地点のピンより手前に出して、写真がピンに隠れないようにする */
   #pins{ z-index:2; }
-  #scenePins:has(.spin:hover, .spin:focus-visible){ z-index:3; }
+  #scenePins{ z-index:3; }
+  #scenePins:has(.spin:hover, .spin:focus-visible){ z-index:4; }
   .spin:hover, .spin:focus-visible{ z-index:1; }
   .sv-card{ width:min(760px,100%); }
   .sv-media img, .sv-media video{ display:block; width:100%; max-height:68vh; object-fit:contain; background:#111; }
@@ -2597,6 +2607,7 @@ function renderSceneMarkers() {
     const el = document.createElement('div'); el.className = 'spin'; el.tabIndex = 0; el.setAttribute('role', 'button');
     el.setAttribute('aria-label', '道中の景色 ' + fmtLL(it.lat, it.lon));
     el.innerHTML = '<span class="sd"></span><div class="sprev"></div>';
+    el.querySelector('.sd').append(mediaEl(it.src));      // 点の中に写真の小さなサムネイルを入れる
     let loaded = false; const load = () => { if (loaded) return; loaded = true; el.querySelector('.sprev').append(mediaEl(it.src)); };
     el.addEventListener('mouseenter', load); el.addEventListener('focus', load);
     el.addEventListener('click', e => { e.stopPropagation(); if (tripEdit || picking || formOpen()) return; openSceneView(list, i); });
@@ -2684,7 +2695,7 @@ function renderLegend() {
   const used = tagList().filter(x => counts.has(x.name));
   const extra = Array.from(counts.keys()).filter(k => k && !used.some(x => x.name === k)).map(k => ({ name: k, color: tagColor(k) }));
   const items = used.concat(extra); if (counts.has('')) items.push({ name: '', color: NOTAG_COLOR });
-  const nScene = sceneryItems().filter(hasLL).length; if (nScene) items.push({ name: '@scene', label: '道中の景色', color: '#8A8577', count: nScene });
+  const nScene = sceneryItems().filter(hasLL).length; if (nScene) items.push({ name: '@scene', label: '道中の景色', color: '#C8643B', count: nScene });
   if (!items.length) { box.hidden = true; return; }
   box.hidden = false; box.innerHTML = '';
   const h = document.createElement('div'); h.className = 'lh';
