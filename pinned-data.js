@@ -550,6 +550,14 @@ window.FIELDNOTES_PINNED = {
       "ts": 1795755418288,
       "lat": 36.72323,
       "lon": 138.24827
+    },
+    {
+      "id": "wakj1d4o44ndh",
+      "src": "img/scene-wakj1d4o44ndh.mp4",
+      "caption": "",
+      "ts": 1785058887000,
+      "lat": 34.667,
+      "lon": 135.302
     }
   ]
 };
