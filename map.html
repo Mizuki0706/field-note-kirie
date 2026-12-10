@@ -364,8 +364,9 @@
   .sprev .sk{ position:absolute; inset:0; width:100%; height:100%; }
   .sprev .sk-base{ object-fit:cover; display:block; }
   .sprev img.sk-base, .sprev video.sk-base{ filter:grayscale(1) contrast(1.35) brightness(1.18); }   /* 鉛筆画を作れない時の代わり */
-  .sprev .sk-shade{ background:rgba(90,85,75,.2); }   /* 破れ目のふちの、ほんのりした影 */
-  .sprev .sk-rim{ background:#fff; }                     /* 破れた紙の白い繊維 */
+  /* 破れ目の境界は、影をつけずに一本の線で */
+  .sprev .sk-line{ overflow:visible; pointer-events:none; }
+  .sprev .sk-line polygon{ fill:none; stroke:var(--ink); stroke-width:1; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
   .sprev .sk-color{ object-fit:cover; }
   .spin:hover .sprev, .spin:focus-visible .sprev{ opacity:1; }
   /* 写真を出している間は、景色の層を地点のピンより手前に出して、写真がピンに隠れないようにする */
@@ -2642,7 +2643,7 @@ $('sceneBulkPick').addEventListener('click', () => {
 /* ---------- 地図の上の景色の丸 ---------- */
 const scenePins = $('scenePins'); let sceneMarks = [];
 /* ---------- 景色のプレビュー: 破れた紙の下からカラー写真 ---------- */
-// 破れ目の形: 縦長の楕円をゆらし、細かいギザギザをつけた多角形（% 指定）。r を足すと少し大きい形（紙の白い縁）
+// 破れ目の形: 縦長の楕円をゆらし、細かいギザギザをつけた多角形（% 指定）。境界は一本の線で描く
 function tornShape() {
   const cx = 34 + Math.random() * 32, cy = 40 + Math.random() * 20;
   const rx = 18 + Math.random() * 14, ry = 36 + Math.random() * 22;   // 縦長。時々ふちまで破れる
@@ -2653,12 +2654,12 @@ function tornShape() {
     let m = 1; waves.forEach(w => { m += w.a * Math.sin(w.f * t + w.p); });
     base.push({ t, m });
   }
-  const poly = (grow, jit) => base.map(({ t, m }) => {
-    const j = 1 + (Math.random() - .5) * jit;
-    const x = cx + Math.cos(t) * (rx + grow) * m * j, y = cy + Math.sin(t) * (ry + grow) * m * j;
-    return Math.max(-2, Math.min(102, x)).toFixed(1) + '% ' + Math.max(-2, Math.min(102, y)).toFixed(1) + '%';
-  }).join(',');
-  return { inner: 'polygon(' + poly(0, .035) + ')', rim: 'polygon(' + poly(2, .06) + ')', shade: 'polygon(' + poly(2.8, .06) + ')' };
+  const pts = base.map(({ t, m }) => {
+    const j = 1 + (Math.random() - .5) * .035;
+    const x = cx + Math.cos(t) * rx * m * j, y = cy + Math.sin(t) * ry * m * j;
+    return [Math.max(-2, Math.min(102, x)).toFixed(1), Math.max(-2, Math.min(102, y)).toFixed(1)];
+  });
+  return { clip: 'polygon(' + pts.map(p => p[0] + '% ' + p[1] + '%').join(',') + ')', line: pts.map(p => p.join(',')).join(' ') };
 }
 // 写真から鉛筆画を作る（グレー → 反転してぼかす → 覆い焼き）。作れない時（読み込み元の制限など）は null
 function pencilSketch(media, w, h) {
@@ -2694,9 +2695,12 @@ function pencilSketch(media, w, h) {
   } catch (e) { return null; }
 }
 function buildTornPreview(box, src) {
-  const base = mediaEl(src), shade = document.createElement('div'), rim = document.createElement('div'), color = mediaEl(src);
-  base.classList.add('sk', 'sk-base'); shade.className = 'sk sk-shade'; rim.className = 'sk sk-rim'; color.classList.add('sk', 'sk-color');
-  box.append(base, shade, rim, color);
+  const base = mediaEl(src), color = mediaEl(src);
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  line.setAttribute('viewBox', '0 0 100 100'); line.setAttribute('preserveAspectRatio', 'none');
+  line.innerHTML = '<polygon/>';
+  base.classList.add('sk', 'sk-base'); color.classList.add('sk', 'sk-color'); line.setAttribute('class', 'sk sk-line');
+  box.append(base, color, line);
   const W2 = 416, H2 = 312;
   let done = false;
   const trySketch = () => {
@@ -2708,7 +2712,7 @@ function buildTornPreview(box, src) {
   if (color.tagName === 'VIDEO') { color.addEventListener('loadeddata', trySketch); color.addEventListener('seeked', trySketch); }
   else if (color.complete) setTimeout(trySketch, 0); else color.addEventListener('load', trySketch);
   return {
-    retear() { const t = tornShape(); shade.style.clipPath = t.shade; rim.style.clipPath = t.rim; color.style.clipPath = t.inner; }
+    retear() { const t = tornShape(); color.style.clipPath = t.clip; line.firstChild.setAttribute('points', t.line); }
   };
 }
 function renderSceneMarkers() {
