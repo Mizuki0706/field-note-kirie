@@ -224,6 +224,20 @@ window.FIELDNOTES_PINNED = {
         "img/pin-u1796376742956-1.jpg"
       ],
       "photo": "img/pin-u1796376742956-1.jpg"
+    },
+    {
+      "id": "u1796943432532",
+      "lat": 37.05531,
+      "lon": 138.69506,
+      "place": "船の家",
+      "title": "船の家",
+      "tag": "",
+      "yr": "",
+      "desc": "",
+      "photos": [
+        "img/pin-u1796943432532-1.jpg"
+      ],
+      "photo": "img/pin-u1796943432532-1.jpg"
     }
   ],
   "trips": [
@@ -605,6 +619,15 @@ window.FIELDNOTES_PINNED = {
       "lat": 35.626,
       "lon": 137.877,
       "to": "u1795077334280"
+    },
+    {
+      "id": "p5y7jnyhacvgd",
+      "src": "img/scene-p5y7jnyhacvgd.mp4",
+      "caption": "",
+      "ts": 1725484552310,
+      "lat": 36.7471,
+      "lon": 138.3151,
+      "to": "u1796943432532"
     }
   ]
 };
