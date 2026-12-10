@@ -1,0 +1,116 @@
+/* =====================================================================
+   野帳 — 切り絵版(試作)
+   元のトップページ(index.html)のスタイルの上に重ねて読み込む。
+   ===================================================================== */
+:root{
+  --washi:#F4EFE4;        /* 切り抜く紙の色 */
+  --washi-2:#EAE2D2;
+  --kami-teal:#2C7A78;
+  --kami-deep:#1F5957;
+  --kami-pale:#BFE0DD;
+  --kami-indigo:#454F79;
+  --kami-shade:rgba(40,39,34,.28);
+}
+
+.wordmark .proto{
+  font-family:var(--sans); font-size:.6rem; letter-spacing:.12em;
+  color:var(--paper); background:var(--kami-teal);
+  padding:2px 8px; border-radius:2px; margin-left:4px;
+}
+
+/* ---------- ハサミで切り抜く ---------- */
+.cut-hero{
+  position:relative; height:calc(100vh - 62px); min-height:520px;
+  padding:0; overflow:hidden; background:#2b2a26;
+  touch-action:none; user-select:none; -webkit-user-select:none;
+}
+.cut-hero .ch-photo{
+  position:absolute; inset:0; background:#2b2a26 center/cover no-repeat;
+  transform:scale(1.06); transition:transform 1.6s cubic-bezier(.2,.7,.2,1);
+}
+.cut-hero.opened .ch-photo{ transform:scale(1); }
+.cut-hero canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+/* 紙の層に影を付けると、切り抜いた穴のふちに影が落ちて、紙が一枚浮いて見える */
+#chPaper{ filter:drop-shadow(0 3px 5px rgba(20,19,16,.45)) drop-shadow(0 1px 1px rgba(20,19,16,.35)); }
+@media (hover:hover) and (pointer:fine){ .cut-hero{ cursor:none; } }
+
+.ch-ui{
+  position:absolute; left:clamp(20px,5vw,64px); bottom:clamp(20px,4vw,40px);
+  display:flex; gap:10px; flex-wrap:wrap; z-index:5;
+}
+.ch-ui button{
+  font:inherit; font-size:.78rem; letter-spacing:.06em; cursor:pointer;
+  background:var(--paper); color:var(--ink); border:1px solid var(--ink);
+  padding:9px 16px; box-shadow:2px 2px 0 var(--ink);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.ch-ui button:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
+.ch-ui button:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--ink); }
+
+.ch-caption{
+  position:absolute; right:clamp(20px,5vw,64px); bottom:clamp(20px,4vw,40px); z-index:5;
+  background:var(--paper); padding:12px 18px 12px 16px; max-width:min(360px,60vw);
+  box-shadow:3px 3px 0 rgba(20,19,16,.35);
+  opacity:0; transform:translateY(10px) rotate(1.2deg); pointer-events:none;
+  transition:opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+  clip-path:polygon(0 4%, 3% 0, 97% 2%, 100% 0, 99% 96%, 100% 100%, 2% 98%, 0 100%);
+}
+.ch-caption .k{ font-size:.62rem; letter-spacing:.16em; color:var(--kami-teal); }
+.ch-caption .t{ font-family:var(--serif); font-size:1.02rem; margin-top:2px; }
+.ch-caption a{ display:inline-block; margin-top:6px; font-size:.76rem; color:var(--kami-deep); border-bottom:1px solid currentColor; pointer-events:auto; }
+.cut-hero.opened .ch-caption{ opacity:1; transform:none; }
+
+/* ハサミ(カーソル) */
+#scissors{
+  position:absolute; left:0; top:0; width:64px; height:64px; z-index:6;
+  pointer-events:none; margin:-32px 0 0 -32px; display:none;
+  filter:drop-shadow(2px 3px 2px rgba(0,0,0,.35));
+}
+.cut-hero.has-cursor #scissors{ display:block; }
+#scissors .blade{ transform-box:view-box; transform-origin:32px 32px; transition:transform .08s linear; }
+
+/* 切り絵の山並み(スクロールでずれる) */
+.ch-hills{
+  position:absolute; left:0; right:0; bottom:-2px; width:100%; height:24vh; min-height:130px;
+  pointer-events:none; z-index:4;
+}
+.ch-hills path{ filter:drop-shadow(0 -2px 2px rgba(20,19,16,.25)); }
+
+/* ---------- 紙を重ねたような区切り(ピンキングばさみの縁) ---------- */
+#scenery, #archive, #trips, #overseas, .about, footer{ position:relative; }
+#scenery{ background:var(--washi); }
+#archive{ background:var(--paper); }
+#trips{ background:var(--washi-2); }
+#overseas{ background:#E3EEEC; }
+.about{ background:var(--washi); border:0; }
+footer{ background:var(--kami-deep); color:var(--kami-pale); border:0; }
+#scenery::before, #archive::before, #trips::before, #overseas::before, .about::before, footer::before{
+  content:""; position:absolute; left:0; right:0; top:-13px; height:14px; pointer-events:none; z-index:1;
+  background:
+    linear-gradient(135deg, var(--kr-bg) 50%, transparent 50%) 0 100%/20px 14px repeat-x,
+    linear-gradient(225deg, var(--kr-bg) 50%, transparent 50%) 0 100%/20px 14px repeat-x;
+  filter:drop-shadow(0 -2px 1.5px rgba(40,39,34,.22));
+}
+#scenery{ --kr-bg:var(--washi); }
+#archive{ --kr-bg:var(--paper); }
+#trips{ --kr-bg:var(--washi-2); }
+#overseas{ --kr-bg:#E3EEEC; }
+.about{ --kr-bg:var(--washi); }
+footer{ --kr-bg:var(--kami-deep); }
+
+/* ---------- 地図を切り絵に ---------- */
+.map-frame{ background:var(--kami-pale); border-color:transparent; }
+.map-frame::before{ border-color:rgba(255,255,255,.6); }
+svg#japan-map{ filter:drop-shadow(2px 3px 0 rgba(31,89,87,.35)); }
+svg#japan-map .coast{ fill:var(--paper); stroke-width:1.2; }
+
+/* ---------- スクロールで、紙を貼るように出てくる ---------- */
+.kr-pop{ opacity:0; transform:translateY(18px) rotate(var(--kr-rot, -.8deg)); transition:opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+.kr-pop.in{ opacity:1; transform:none; }
+.kr-pop img{ clip-path:inset(0 100% 0 0); transition:clip-path .9s cubic-bezier(.65,0,.35,1) .15s; }
+.kr-pop.in img{ clip-path:inset(0 0 0 0); }
+
+@media (prefers-reduced-motion: reduce){
+  .kr-pop, .kr-pop img{ opacity:1 !important; transform:none !important; clip-path:none !important; transition:none !important; }
+  .cut-hero .ch-photo{ transform:none; transition:none; }
+}
