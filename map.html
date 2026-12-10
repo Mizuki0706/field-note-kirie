@@ -58,6 +58,13 @@
   nav{display:flex; gap:clamp(16px,3vw,36px); font-size:.85rem;}
   nav a{position:relative; color:var(--ink-soft); padding:4px 0;}
   nav a.current{ color:var(--teal-deep); }
+  /* スマホなど幅の狭い画面: メニューはロゴの下に1行で並べ、入りきらない分は横にスクロール */
+  @media (max-width:720px){
+    .header-inner{ flex-wrap:wrap; row-gap:6px; padding-top:12px; padding-bottom:10px; }
+    nav{ width:100%; overflow-x:auto; gap:20px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+    nav::-webkit-scrollbar{ display:none; }
+    nav a{ flex:none; white-space:nowrap; }
+  }
   nav a::after{
     content:""; position:absolute; left:0; right:100%; bottom:0; height:1px;
     background:var(--teal); transition:right .32s cubic-bezier(.4,0,.2,1);
@@ -654,8 +661,11 @@
   <div class="header-inner">
     <div class="wordmark">野帳<span>FIELDNOTES</span></div>
     <nav>
+      <a href="index.html">TOP</a>
       <a href="map.html" class="current">MAP</a>
+      <a href="index.html#scenery">道中の景色</a>
       <a href="index.html#archive">アーカイブ</a>
+      <a href="index.html#overseas">国外の記録</a>
       <a href="index.html#about">About</a>
     </nav>
   </div>
