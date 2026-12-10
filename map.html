@@ -332,6 +332,24 @@
     border:2.5px solid var(--paper); box-shadow:0 0 0 1.5px var(--scene-c), 0 2px 5px rgba(40,39,34,.3);
   }
   .spin:hover .sd, .spin:focus-visible .sd{ transform:scale(1.4); background:var(--scene-c); }
+  /* 切り絵の丸: 紙から切り抜いた朱色の丸。縁取りは無くし、ハサミで切ったわずかな歪みと、
+     紙が少し浮いたような影をつける */
+  .spin .sd{
+    left:-8px; top:-8px; width:16px; height:16px; border:0;
+    border-radius:52% 48% 50% 50% / 48% 53% 47% 52%;
+    background:
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.16), rgba(255,255,255,0) 55%),
+      var(--scene-c);
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22), inset -1px -1.5px 1px rgba(60,20,5,.18);
+    filter:drop-shadow(1.5px 2px 1.5px rgba(40,39,34,.32));
+    transition:transform .25s ease, filter .25s ease;
+  }
+  .spin:nth-child(3n+1) .sd{ border-radius:49% 51% 47% 53% / 52% 48% 52% 48%; }
+  .spin:nth-child(3n+2) .sd{ border-radius:51% 49% 53% 47% / 50% 52% 48% 50%; }
+  .spin:hover .sd, .spin:focus-visible .sd{
+    transform:translate(-1px,-1.5px) scale(1.35);
+    filter:drop-shadow(3px 4.5px 3px rgba(40,39,34,.28));
+  }
   .spin .sprev{ bottom:18px; }
   .spin .sprev{
     position:absolute; left:0; bottom:14px; width:208px; aspect-ratio:4/3; transform:translateX(-50%);
