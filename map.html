@@ -371,6 +371,35 @@
   #scenePins{ z-index:3; }
   #scenePins:has(.spin:hover, .spin:focus-visible){ z-index:4; }
   .spin:hover, .spin:focus-visible{ z-index:1; }
+
+  /* ---------- 選んだ景色・地点 ----------
+     写真のパネルは地図の右側（スマホは下側）に出し、地図は暗くしない。
+     選んだ点（景色なら前後の地点も）は、パネルに隠れない位置まで地図を動かし、輪と名札で目立たせる */
+  .backdrop.side{ background:transparent; pointer-events:none; justify-content:flex-end; align-items:flex-start;
+    padding:calc(var(--stage-top, 74px) + 16px) 16px 16px; }
+  .backdrop.side.open{ pointer-events:none; }
+  .backdrop.side .card{ pointer-events:auto; width:min(420px, 40vw); max-height:100%; box-shadow:0 8px 28px rgba(40,39,34,.2); }
+  .backdrop.side .card.sv-card{ width:min(440px, 42vw); }
+  .backdrop.side .sv-media img, .backdrop.side .sv-media video{ max-height:52vh; }
+  @media (max-width:720px){
+    .backdrop.side{ align-items:flex-end; justify-content:center; padding:0 8px 8px; }
+    .backdrop.side .card, .backdrop.side .card.sv-card{ width:100%; max-height:48vh; }
+    .backdrop.side .sv-media img, .backdrop.side .sv-media video{ max-height:24vh; }
+    .backdrop.side .card-photo{ aspect-ratio:16/8; }
+  }
+  #hlLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
+  #pins, #scenePins{ transition:opacity .3s ease; }
+  #stage.has-hl #pins, #stage.has-hl #scenePins{ opacity:.38; }
+  .hlm{ position:absolute; left:0; top:0; width:0; height:0; }
+  .hlm .r{ position:absolute; left:-17px; top:-17px; width:34px; height:34px; border-radius:50%;
+    border:2px solid var(--hc); animation:hlpulse 1.6s ease-in-out infinite; }
+  .hlm .d{ position:absolute; left:-6px; top:-6px; width:12px; height:12px; border-radius:50%; background:var(--hc);
+    box-shadow:0 0 0 2px var(--paper), 0 1px 4px rgba(40,39,34,.35); }
+  .hlm.scene .d{ left:-8px; top:-8px; width:16px; height:16px; }
+  .hlm .t{ position:absolute; left:22px; top:-11px; white-space:nowrap; font-size:.72rem; letter-spacing:.04em; line-height:1.6;
+    background:var(--hc); color:var(--paper); padding:1px 8px; box-shadow:0 1px 4px rgba(40,39,34,.25); }
+  @keyframes hlpulse{ 0%,100%{ transform:scale(1); opacity:.95; } 50%{ transform:scale(1.28); opacity:.5; } }
+  .hlm .d{ background:url(img/kami.png) 0 0/128px 128px, var(--hc); }   /* 切り絵版: 色紙の質感 */
   .sv-card{ width:min(760px,100%); }
   .sv-media img, .sv-media video{ display:block; width:100%; max-height:68vh; object-fit:contain; background:#111; }
   .sv-meta{ padding:14px 22px 18px; }
@@ -830,7 +859,7 @@
 </div>
 
 <!-- record card -->
-<div class="backdrop" id="backdrop">
+<div class="backdrop side" id="backdrop">
   <div class="card" role="dialog" aria-modal="true">
     <div class="card-photo">
       <button class="card-close" id="cardClose" aria-label="閉じる" type="button">×</button>
@@ -935,7 +964,7 @@
 </div>
 
 <!-- scenery viewer (opened from a dot on the map) -->
-<div class="backdrop" id="sceneViewBackdrop">
+<div class="backdrop side" id="sceneViewBackdrop">
   <div class="card sv-card" id="sceneViewBox" role="dialog" aria-modal="true">
     <button class="card-close" id="svClose" type="button" aria-label="閉じる" style="z-index:3">×</button>
     <button class="ph-nav prev" id="svPrev" type="button" aria-label="前へ">‹</button>
@@ -1298,6 +1327,7 @@ function resize() {
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   japanSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   kMin = Math.max(W / (X1 - X0), H / (Y1 - Y0));
+  document.documentElement.style.setProperty('--stage-top', Math.max(0, r.top) + 'px');   // パネルを地図の上端にそろえる
   makeHatch();
   if (c0) { view.tx = W / 2 - c0.cx * view.k; view.ty = H / 2 - c0.cy * view.k; }
   clampView(); requestRender();
@@ -1544,7 +1574,7 @@ function render() {
     drawLand(); drawBorders();
     ctx.restore();
   }
-  updateJapan(); updateTrips(); updatePins(); updateScenePins(); updateScale();
+  updateJapan(); updateTrips(); updatePins(); updateScenePins(); updateHighlights(); updateScale();
 }
 
 /* =====================================================================
@@ -1709,7 +1739,64 @@ function stepCardPhoto(d) { if (cardPhotos.length > 1) { cardIdx = (cardIdx + d 
 $('phPrev').addEventListener('click', () => stepCardPhoto(-1));
 $('phNext').addEventListener('click', () => stepCardPhoto(1));
 document.addEventListener('keydown', e => { if (backdrop.classList.contains('open') && !e.target.matches('input,textarea,video')) { if (e.key === 'ArrowLeft') stepCardPhoto(-1); else if (e.key === 'ArrowRight') stepCardPhoto(1); } });
-function openCard(id) {
+/* ---------- 選んだ点を目立たせ、パネルに隠れない位置へ地図を動かす ---------- */
+const hlLayer = document.createElement('div'); hlLayer.id = 'hlLayer'; stage.append(hlLayer);
+let hlMarks = [];
+function setHighlights(list) {             // list: [{ w:[x,y], color, label, kind }]
+  hlLayer.innerHTML = ''; hlMarks = [];
+  (list || []).forEach(h => {
+    const el = document.createElement('div'); el.className = 'hlm ' + (h.kind || '');
+    el.style.setProperty('--hc', h.color);
+    el.innerHTML = '<span class="r"></span><span class="d"></span>';
+    if (h.label) { const t = document.createElement('span'); t.className = 't'; t.textContent = h.label; el.append(t); }
+    hlLayer.append(el); hlMarks.push({ el, w: h.w });
+  });
+  stage.classList.toggle('has-hl', hlMarks.length > 0); requestRender();
+}
+function updateHighlights() {
+  const { k, tx, ty } = view, placed = [];
+  hlMarks.forEach(m => {
+    const x = m.w[0] * k + tx, y = m.w[1] * k + ty;
+    m.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    // 点が近くて名札が重なるときは、名札を下にずらして読めるようにする
+    const t = m.el.querySelector('.t'); if (!t) return;
+    const tw = t.offsetWidth;   // 名札が地図の右端からはみ出すときは、はみ出さない位置まで左へ寄せる
+    t.style.left = (x + 22 + tw > W - 8 ? Math.max(8 - x, W - 8 - x - tw) : 22) + 'px';
+    let dy = 0;
+    for (let n = 0; n < 6 && placed.some(p => Math.abs(p.x - x) < 220 && Math.abs(p.y - (y + dy)) < 24); n++) dy += 24;
+    t.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+    placed.push({ x, y: y + dy });
+  });
+}
+const PANEL_VH = .48;   // スマホで下に出すパネルの最大の高さ（画面の割合。CSS の max-height と同じ）
+// 地図のうち、パネルや左上・上のボタンにかからない範囲（画面座標）
+function freeRect(panel) {
+  const sr = stage.getBoundingClientRect(), cr = panel ? panel.getBoundingClientRect() : null, wide = innerWidth > 720;
+  const f = { x0: wide ? 220 : 28, y0: wide ? 150 : 70, x1: W - 50, y1: H - 50 };
+  if (cr && cr.width) {
+    if (wide) f.x1 = Math.min(f.x1, cr.left - sr.left - 50);
+    else f.y1 = Math.min(f.y1, innerHeight * (1 - PANEL_VH) - 8 - sr.top - 24);   // 写真の読み込みで高くなっても隠れないよう、最大の高さで見積もる
+  }
+  if (f.x1 - f.x0 < 160) f.x0 = Math.max(20, f.x1 - 160);
+  if (f.y1 - f.y0 < 120) f.y0 = Math.max(20, f.y1 - 120);
+  return f;
+}
+// pts(地図座標)が全部、パネルに隠れない範囲に入るように地図を動かす。入っていれば動かさない
+function revealPoints(pts, panel, minK) {
+  if (!pts.length) return;
+  const f = freeRect(panel);
+  let k = minK ? Math.max(view.k, minK) : view.k;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  // 複数の点は、全部が入る大きさまで寄る（寄りすぎない上限つき）。離れていれば引く
+  if (pts.length > 1) k = Math.min(Math.max(k, kMax * .5), (f.x1 - f.x0) / Math.max(1e-6, bx1 - bx0), (f.y1 - f.y0) / Math.max(1e-6, by1 - by0));
+  k = clamp(k, kMin, kMax);
+  const inside = pts.every(p => { const x = p[0] * view.k + view.tx, y = p[1] * view.k + view.ty; return x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1; });
+  if (inside && Math.abs(k - view.k) < 1e-9) return;
+  const fx = (f.x0 + f.x1) / 2, fy = (f.y0 + f.y1) / 2;
+  animateTo({ k, cx: (bx0 + bx1) / 2 - (fx - W / 2) / k, cy: (by0 + by1) / 2 - (fy - H / 2) / k }, 800);
+}
+function openCard(id, minK) {
   const r = findRec(id); if (!r) return;
   currentId = id;
   $('cardPlace').textContent = r.place || '';
@@ -1724,9 +1811,12 @@ function openCard(id) {
   $('cardDelete').hidden = !r.user;
   document.querySelectorAll('.mpin').forEach(p => p.classList.remove('active'));
   if (r._el) r._el.classList.add('active');
+  if (svBackdrop.classList.contains('open')) closeSceneView();
   backdrop.classList.add('open');
+  setHighlights([{ w: r._w, color: tagColor(r.tag), label: r.place || r.title || '' }]);
+  revealPoints([r._w], backdrop.querySelector('.card'), minK);
 }
-function closeCard() { { const v = $('cardVid'); v.pause(); } backdrop.classList.remove('open'); document.querySelectorAll('.mpin').forEach(p => p.classList.remove('active')); }
+function closeCard() { { const v = $('cardVid'); v.pause(); } if (backdrop.classList.contains('open')) setHighlights([]); backdrop.classList.remove('open'); document.querySelectorAll('.mpin').forEach(p => p.classList.remove('active')); }
 $('cardClose').addEventListener('click', closeCard);
 backdrop.addEventListener('click', e => { if (e.target === backdrop) closeCard(); });
 $('cardEdit').addEventListener('click', () => {
@@ -2745,12 +2835,19 @@ function showSceneView() {
     const r = it[key] && findRec(it[key]); if (!r) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
     const s = document.createElement('small'); s.textContent = label; const n = document.createElement('span'); n.textContent = r.place || r.title; b.append(s, n);
-    b.addEventListener('click', () => { closeSceneView(); animateTo({ k: Math.max(view.k, 3), cx: r._w[0], cy: r._w[1] }, 900); setTimeout(() => openCard(r.id), 450); });
+    b.addEventListener('click', () => { closeSceneView(); openCard(r.id, 3); });
     lk.append(b);
   });
+  // 景色の点と、前・次の地点を目立たせ、写真のパネルに隠れないように地図を動かす
+  const hl = [{ w: project(+it.lon, +it.lat), color: '#C8643B', label: '景色', kind: 'scene' }];
+  [['from', '前の地点'], ['to', '次の地点']].forEach(([key, label]) => {
+    const r = it[key] && findRec(it[key]); if (r && r._w) hl.push({ w: r._w, color: tagColor(r.tag), label: label + '：' + (r.place || r.title || '') });
+  });
+  setHighlights(hl);
+  if (svBackdrop.classList.contains('open')) revealPoints(hl.map(h => h.w), $('sceneViewBox'));
 }
-function openSceneView(list, i) { svList = list; svI = i; showSceneView(); svBackdrop.classList.add('open'); }
-function closeSceneView() { svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
+function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
+function closeSceneView() { if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
 const stepSceneView = d => { if (svList.length > 1) { svI = (svI + d + svList.length) % svList.length; showSceneView(); } };
 $('svClose').addEventListener('click', closeSceneView);
 $('svPrev').addEventListener('click', () => stepSceneView(-1)); $('svNext').addEventListener('click', () => stepSceneView(1));
