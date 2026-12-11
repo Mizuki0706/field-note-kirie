@@ -628,6 +628,14 @@ window.FIELDNOTES_PINNED = {
       "lat": 36.7471,
       "lon": 138.3151,
       "to": "u1796943432532"
+    },
+    {
+      "id": "2fwoc28yiv2ff",
+      "src": "img/scene-2fwoc28yiv2ff.mp4",
+      "caption": "",
+      "ts": 1777963597000,
+      "lat": 36.4928,
+      "lon": 136.5872
     }
   ]
 };
