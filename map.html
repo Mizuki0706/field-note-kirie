@@ -380,11 +380,17 @@
   .backdrop.side.open{ pointer-events:none; }
   .backdrop.side .card{ pointer-events:auto; width:min(420px, 40vw); max-height:100%; box-shadow:0 8px 28px rgba(40,39,34,.2); }
   .backdrop.side .card.sv-card{ width:min(440px, 42vw); }
-  .backdrop.side .sv-media img, .backdrop.side .sv-media video{ max-height:52vh; }
+  /* 景色の写真・動画は縦横比に合わせて枠の大きさを変える（黒い余白を出さない）。大きさは JS で決める */
+  .backdrop.side .sv-media{ background:var(--paper); }
+  .backdrop.side .sv-media img, .backdrop.side .sv-media video{ max-height:none; background:transparent; margin:0 auto; }
+  .backdrop.side .card.sv-card{ transition:transform .35s cubic-bezier(.2,.8,.3,1), opacity .3s ease, width .25s ease; }
   @media (max-width:720px){
     .backdrop.side{ align-items:flex-end; justify-content:center; padding:0 8px 8px; }
-    .backdrop.side .card, .backdrop.side .card.sv-card{ width:100%; max-height:48vh; }
-    .backdrop.side .sv-media img, .backdrop.side .sv-media video{ max-height:24vh; }
+    .backdrop.side .card, .backdrop.side .card.sv-card{ width:100%; max-height:52vh; }
+    .backdrop.side .sv-card.row{ display:grid; grid-template-columns:auto 1fr; align-items:start; }
+    .backdrop.side .sv-card.row .sv-media{ grid-row:1 / span 2; }
+    .backdrop.side .sv-card.row .sv-meta{ padding:52px 14px 8px; }
+    .backdrop.side .sv-card.row .sv-links{ padding:0 14px 14px; flex-direction:column; }
     .backdrop.side .card-photo{ aspect-ratio:16/8; }
   }
   #hlLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
@@ -1677,7 +1683,11 @@ function endPtr(e) {
         if (cb) cb(ll[1], ll[0]); if (ret) ret();
       }
       else if (tripEdit) addStop(ll[1], ll[0], '');
-      else if (!formOpen()) { const tr = hitTrip(sx, sy); if (tr && tr !== selectedTrip) selectTrip(tr); }
+      else if (!formOpen()) {
+        const tr = hitTrip(sx, sy);
+        if (tr && tr !== selectedTrip) selectTrip(tr);
+        else { closeCard(); closeSceneView(); }   // 写真のパネルの外（地図）を押したら閉じて地図に戻る（ドラッグで動かしただけのときは閉じない）
+      }
     }
     onViewSettled();
   }
@@ -1768,7 +1778,7 @@ function updateHighlights() {
     placed.push({ x, y: y + dy });
   });
 }
-const PANEL_VH = .48;   // スマホで下に出すパネルの最大の高さ（画面の割合。CSS の max-height と同じ）
+const PANEL_VH = .52;   // スマホで下に出すパネルの最大の高さ（画面の割合。CSS の max-height と同じ）
 // 地図のうち、パネルや左上・上のボタンにかからない範囲（画面座標）
 function freeRect(panel) {
   const sr = stage.getBoundingClientRect(), cr = panel ? panel.getBoundingClientRect() : null, wide = innerWidth > 720;
@@ -2827,6 +2837,9 @@ let svList = [], svI = 0; const svBackdrop = $('sceneViewBackdrop');
 function showSceneView() {
   const it = svList[svI], box = $('svMedia'); box.innerHTML = '';
   const n = mediaEl(it.src); if (n.tagName === 'VIDEO') { n.controls = true; n.muted = false; n.autoplay = true; n.removeAttribute('src'); n.src = mediaInfo(it.src).url; }
+  $('sceneViewBox').style.width = '';
+  const fit = () => fitSceneMedia(n);
+  if (n.tagName === 'VIDEO') n.addEventListener('loadedmetadata', fit); else if (n.complete) fit(); else n.addEventListener('load', fit);
   box.append(n);
   $('svCap').textContent = it.caption || ''; $('svLL').textContent = '緯度 ' + (+(+it.lat).toFixed(5)) + '  /  経度 ' + (+(+it.lon).toFixed(5));
   $('sceneViewBox').classList.toggle('multi', svList.length > 1);
@@ -2845,6 +2858,19 @@ function showSceneView() {
   });
   setHighlights(hl);
   if (svBackdrop.classList.contains('open')) revealPoints(hl.map(h => h.w), $('sceneViewBox'));
+}
+// 景色の枠を、写真・動画の縦横比に合わせた大きさにする
+function fitSceneMedia(n) {
+  const w = n.videoWidth || n.naturalWidth, h = n.videoHeight || n.naturalHeight; if (!w || !h) return;
+  const narrow = innerWidth <= 720;
+  const maxW = narrow ? innerWidth - 16 : Math.min(560, innerWidth * .42);
+  const maxH = innerHeight * (narrow ? .26 : .6);
+  // スマホで縦長の写真・動画は、横に説明を並べる（枠の幅が余らないように）
+  const row = narrow && maxH * w / h < innerWidth * .55;
+  const mw = row ? innerHeight * .34 * w / h : Math.min(maxW, maxH * w / h);
+  n.style.width = mw.toFixed(1) + 'px'; n.style.height = (mw * h / w).toFixed(1) + 'px';
+  $('sceneViewBox').classList.toggle('row', row);
+  $('sceneViewBox').style.width = (row ? innerWidth - 16 : Math.max(mw, narrow ? 200 : 300)).toFixed(1) + 'px';
 }
 function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
 function closeSceneView() { if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
