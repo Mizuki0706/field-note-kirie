@@ -378,7 +378,10 @@
   .backdrop.side{ background:transparent; pointer-events:none; justify-content:flex-end; align-items:flex-start;
     padding:calc(var(--stage-top, 74px) + 16px) 16px 16px; }
   .backdrop.side.open{ pointer-events:none; }
-  .backdrop.side .card{ pointer-events:auto; width:min(420px, 40vw); max-height:100%; box-shadow:0 8px 28px rgba(40,39,34,.2); }
+  /* 閉じているパネルは透明なだけなので、下のボタン（旅のパネルの×など）を押せるよう、見えない間は押せなくする */
+  .backdrop.side:not(.open) .card{ visibility:hidden; transition:transform .35s cubic-bezier(.2,.8,.3,1), opacity .3s ease, visibility 0s .3s; }
+  .backdrop.side.open .card{ pointer-events:auto; }
+  .backdrop.side .card{ width:min(420px, 40vw); max-height:100%; box-shadow:0 8px 28px rgba(40,39,34,.2); }
   .backdrop.side .card.sv-card{ width:min(440px, 42vw); }
   /* 景色の写真・動画は縦横比に合わせて枠の大きさを変える（黒い余白を出さない）。大きさは JS で決める */
   .backdrop.side .sv-media{ background:var(--paper); }
