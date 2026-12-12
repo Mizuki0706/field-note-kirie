@@ -395,6 +395,10 @@
     .backdrop.side .sv-card.row .sv-meta{ padding:52px 14px 8px; }
     .backdrop.side .sv-card.row .sv-links{ padding:0 14px 14px; flex-direction:column; }
     .backdrop.side .card-photo{ aspect-ratio:16/8; }
+    /* スマホの景色は、地図を動かさずに画面の真ん中にカードを出す */
+    #sceneViewBackdrop.side{ align-items:center; justify-content:center; padding:16px; background:rgba(40,39,34,.32); transition:opacity .3s ease, background .3s ease; }
+    #sceneViewBackdrop.side.open{ pointer-events:auto; }
+    #sceneViewBackdrop.side .card.sv-card{ max-height:calc(100% - 8px); overflow:auto; }
   }
   #hlLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
   #pins, #scenePins{ transition:opacity .3s ease; }
@@ -2859,6 +2863,8 @@ function showSceneView() {
   [['from', '前の地点'], ['to', '次の地点']].forEach(([key, label]) => {
     const r = it[key] && findRec(it[key]); if (r && r._w) hl.push({ w: r._w, color: tagColor(r.tag), label: label + '：' + (r.place || r.title || '') });
   });
+  // スマホでは点の強調・地図の移動はせず、カードを真ん中に出すだけにする
+  if (innerWidth <= 720) return;
   setHighlights(hl);
   if (svBackdrop.classList.contains('open')) revealPoints(hl.map(h => h.w), $('sceneViewBox'));
 }
@@ -2866,14 +2872,13 @@ function showSceneView() {
 function fitSceneMedia(n) {
   const w = n.videoWidth || n.naturalWidth, h = n.videoHeight || n.naturalHeight; if (!w || !h) return;
   const narrow = innerWidth <= 720;
-  const maxW = narrow ? innerWidth - 16 : Math.min(560, innerWidth * .42);
-  const maxH = innerHeight * (narrow ? .26 : .6);
-  // スマホで縦長の写真・動画は、横に説明を並べる（枠の幅が余らないように）
-  const row = narrow && maxH * w / h < innerWidth * .55;
-  const mw = row ? innerHeight * .34 * w / h : Math.min(maxW, maxH * w / h);
+  const maxW = narrow ? innerWidth - 32 : Math.min(560, innerWidth * .42);
+  const maxH = narrow ? Math.max(160, innerHeight * .86 - 32 - 170) : innerHeight * .6;
+  const row = false;
+  const mw = Math.min(maxW, maxH * w / h);
   n.style.width = mw.toFixed(1) + 'px'; n.style.height = (mw * h / w).toFixed(1) + 'px';
   $('sceneViewBox').classList.toggle('row', row);
-  $('sceneViewBox').style.width = (row ? innerWidth - 16 : Math.max(mw, narrow ? 200 : 300)).toFixed(1) + 'px';
+  $('sceneViewBox').style.width = Math.max(mw, narrow ? 180 : 300).toFixed(1) + 'px';
 }
 function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
 function closeSceneView() { if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
