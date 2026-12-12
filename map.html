@@ -418,7 +418,6 @@
   .sv-meta{ padding:14px 22px 18px; }
   .sv-meta .cap{ font-size:.92rem; color:var(--ink); min-height:1.4em; }
   .sv-meta .ll{ font-size:.78rem; letter-spacing:.06em; color:var(--ink-soft); font-variant-numeric:tabular-nums; margin-top:4px; }
-  .sv-card.multi .ph-nav{ display:flex; }
   .sv-links{ display:flex; gap:8px; flex-wrap:wrap; padding:0 22px 20px; }
   .sv-links:empty{ display:none; }
   .sv-links .btn{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; padding:8px 16px; }
@@ -980,8 +979,6 @@
 <div class="backdrop side" id="sceneViewBackdrop">
   <div class="card sv-card" id="sceneViewBox" role="dialog" aria-modal="true">
     <button class="card-close" id="svClose" type="button" aria-label="閉じる" style="z-index:3">×</button>
-    <button class="ph-nav prev" id="svPrev" type="button" aria-label="前へ">‹</button>
-    <button class="ph-nav next" id="svNext" type="button" aria-label="次へ">›</button>
     <div class="sv-media" id="svMedia"></div>
     <div class="sv-meta"><div class="cap" id="svCap"></div><div class="ll" id="svLL"></div></div>
     <div class="sv-links" id="svLinks"></div>
@@ -2843,13 +2840,12 @@ function updateScenePins() {
 let svList = [], svI = 0; const svBackdrop = $('sceneViewBackdrop');
 function showSceneView() {
   const it = svList[svI], box = $('svMedia'); box.innerHTML = '';
-  const n = mediaEl(it.src); if (n.tagName === 'VIDEO') { n.controls = true; n.muted = false; n.autoplay = true; n.removeAttribute('src'); n.src = mediaInfo(it.src).url; }
+  const n = mediaEl(it.src); if (n.tagName === 'VIDEO') { n.controls = false; n.muted = true; n.loop = true; n.autoplay = true; n.playsInline = true; n.setAttribute('playsinline', ''); n.disablePictureInPicture = true; n.removeAttribute('src'); n.src = mediaInfo(it.src).url; }
   $('sceneViewBox').style.width = '';
   const fit = () => fitSceneMedia(n);
   if (n.tagName === 'VIDEO') n.addEventListener('loadedmetadata', fit); else if (n.complete) fit(); else n.addEventListener('load', fit);
   box.append(n);
   $('svCap').textContent = it.caption || ''; $('svLL').textContent = '緯度 ' + (+(+it.lat).toFixed(5)) + '  /  経度 ' + (+(+it.lon).toFixed(5));
-  $('sceneViewBox').classList.toggle('multi', svList.length > 1);
   const lk = $('svLinks'); lk.innerHTML = '';
   [['from', '前の地点'], ['to', '次の地点(目的地)']].forEach(([key, label]) => {
     const r = it[key] && findRec(it[key]); if (!r) return;
@@ -2882,11 +2878,8 @@ function fitSceneMedia(n) {
 }
 function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
 function closeSceneView() { if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
-const stepSceneView = d => { if (svList.length > 1) { svI = (svI + d + svList.length) % svList.length; showSceneView(); } };
 $('svClose').addEventListener('click', closeSceneView);
-$('svPrev').addEventListener('click', () => stepSceneView(-1)); $('svNext').addEventListener('click', () => stepSceneView(1));
 svBackdrop.addEventListener('click', e => { if (e.target === svBackdrop) closeSceneView(); });
-document.addEventListener('keydown', e => { if (svBackdrop.classList.contains('open') && !e.target.matches('input,textarea')) { if (e.key === 'ArrowLeft') stepSceneView(-1); else if (e.key === 'ArrowRight') stepSceneView(1); } });
 sceneBackdrop.addEventListener('click', e => { if (e.target === sceneBackdrop) closeScene(); });
 $('sceneFile').addEventListener('change', e => { addScenery(e.target.files); e.target.value = ''; });
 {
