@@ -238,6 +238,18 @@ window.FIELDNOTES_PINNED = {
         "img/pin-u1796943432532-1.jpg"
       ],
       "photo": "img/pin-u1796943432532-1.jpg"
+    },
+    {
+      "id": "u1797090100007",
+      "lat": 40.59819,
+      "lon": 140.47294,
+      "place": "弘前れんが倉庫美術館",
+      "title": "弘前れんが倉庫美術館",
+      "tag": "",
+      "yr": "",
+      "desc": "",
+      "photos": [],
+      "photo": ""
     }
   ],
   "trips": [
@@ -644,6 +656,24 @@ window.FIELDNOTES_PINNED = {
       "ts": 1725437330000,
       "lat": 36.4508,
       "lon": 138.0691
+    },
+    {
+      "id": "zkousefn8lv6k",
+      "src": "img/scene-zkousefn8lv6k.mp4",
+      "caption": "",
+      "ts": 1785061993000,
+      "lat": 34.6153,
+      "lon": 134.9554,
+      "to": "u1796376742956"
+    },
+    {
+      "id": "2e37zxe9gkgfw",
+      "src": "img/scene-2e37zxe9gkgfw.mp4",
+      "caption": "",
+      "ts": 1774663419000,
+      "lat": 40.5985,
+      "lon": 140.4721,
+      "to": "u1797090100007"
     }
   ]
 };
