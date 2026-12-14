@@ -697,6 +697,15 @@ window.FIELDNOTES_PINNED = {
       "lat": 34.4275,
       "lon": 133.8154,
       "to": "u1797262293791"
+    },
+    {
+      "id": "ch021me50lux5",
+      "src": "img/scene-ch021me50lux5.jpg",
+      "caption": "",
+      "ts": 1797262783924,
+      "lat": 34.489,
+      "lon": 134.062,
+      "to": "u1796376645156"
     }
   ]
 };
