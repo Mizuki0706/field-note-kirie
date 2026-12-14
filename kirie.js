@@ -22,7 +22,7 @@
   (D.records || []).forEach(r => {
     const ps = (r.photos && r.photos.length ? r.photos : (r.photo ? [r.photo] : [])).filter(p => typeof p === 'string' && !/\.(mp4|mov|webm)$/i.test(p));
     // 地点に登録した写真は、1枚目だけでなく全部を候補にする
-    ps.forEach(p => shots.push({ src: p, place: r.place || r.title || '', title: r.title || '', link: 'map.html#r=' + encodeURIComponent(r.id) }));
+    ps.forEach(p => shots.push({ src: p, place: r.title || r.place || '', title: r.place && r.place !== r.title ? r.place : '', link: 'map.html#r=' + encodeURIComponent(r.id) }));
   });
   // 景色と地点の写真を混ぜて並べ替え、「別の景色にする」で順にめくる（一巡するまで同じ写真は出ない）
   for (let i = shots.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shots[i], shots[j]] = [shots[j], shots[i]]; }
