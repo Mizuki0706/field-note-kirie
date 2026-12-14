@@ -250,6 +250,20 @@ window.FIELDNOTES_PINNED = {
       "desc": "",
       "photos": [],
       "photo": ""
+    },
+    {
+      "id": "u1797262293791",
+      "lat": 34.34519,
+      "lon": 134.06381,
+      "place": "旧香川県立体育館",
+      "title": "旧香川県立体育館",
+      "tag": "",
+      "yr": "",
+      "desc": "",
+      "photos": [
+        "img/pin-u1797262293791-1.jpg"
+      ],
+      "photo": "img/pin-u1797262293791-1.jpg"
     }
   ],
   "trips": [
@@ -674,6 +688,24 @@ window.FIELDNOTES_PINNED = {
       "lat": 40.5985,
       "lon": 140.4721,
       "to": "u1797090100007"
+    },
+    {
+      "id": "waglewsftli34",
+      "src": "img/scene-waglewsftli34.mp4",
+      "caption": "",
+      "ts": 1793232825000,
+      "lat": 34.4275,
+      "lon": 133.8154,
+      "to": "u1797262293791"
+    },
+    {
+      "id": "ch021me50lux5",
+      "src": "img/scene-ch021me50lux5.jpg",
+      "caption": "",
+      "ts": 1797262783924,
+      "lat": 34.489,
+      "lon": 134.062,
+      "to": "u1796376645156"
     }
   ]
 };
