@@ -925,8 +925,8 @@
       </div>
       <div class="coord-row"><button class="btn" type="button" id="fPick">地図をクリックして選ぶ</button></div>
       <div class="coord-msg" id="fCoordMsg"></div>
-      <label>場所の名前<input type="text" id="fPlace" placeholder="例:ヘルシンキ"></label>
-      <label>タイトル(プロジェクト・作品名)<input type="text" id="fTitle" placeholder="例:建築巡礼 — フィンランド"></label>
+      <label>場所の名前<input type="text" id="fTitle" placeholder="例:豊島美術館"></label>
+      <label>旅の名前(行き先がいくつかある旅の一つのときだけ)<input type="text" id="fPlace" placeholder="例:18きっぷ旅"></label>
       <div class="field-row">
         <label>年<input type="text" id="fYr" placeholder="例:2025"></label>
       </div>
@@ -1495,13 +1495,13 @@ function buildPinEls() {
   records.forEach((r, i) => {
     const el = document.createElement('div');
     el.className = 'mpin' + (r.side === 'left' ? ' left' : '');
-    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', r.place + ' ' + r.title);
+    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', recLabel(r));
     el.innerHTML = '<div class="mp"><span class="ring"></span><span class="dot"></span><span class="lbl"></span></div>';
-    el.querySelector('.lbl').textContent = r.place;
+    el.querySelector('.lbl').textContent = recName(r);
     el.style.setProperty('--pc', tagColor(r.tag));
     el.querySelector('.mp').style.animationDelay = (r.user ? 0 : 3.7 + 0.15 * Math.min(i, 8)) + 's';
-    el.addEventListener('click', e => { e.stopPropagation(); if (tripEdit) addStop(r.lat, r.lon, r.place); else if (!formOpen() && !picking) openCard(r.id); });
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (tripEdit) addStop(r.lat, r.lon, r.place); else openCard(r.id); } });
+    el.addEventListener('click', e => { e.stopPropagation(); if (tripEdit) addStop(r.lat, r.lon, recName(r)); else if (!formOpen() && !picking) openCard(r.id); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (tripEdit) addStop(r.lat, r.lon, recName(r)); else openCard(r.id); } });
     el.addEventListener('pointerdown', e => e.stopPropagation());
     el.addEventListener('dblclick', e => e.stopPropagation());
     pinLayer.appendChild(el); r._el = el;
@@ -1746,7 +1746,7 @@ function showCardPhoto(r) {
   } else {
     box.classList.remove('isvid');
     img.hidden = true; img.removeAttribute('src'); vid.hidden = true; vid.removeAttribute('src'); ph.style.display = ''; $('cardCap').style.display = '';
-    const rr = r || findRec(currentId); $('cardCap').textContent = ((rr && rr.place) || '') + ' — 写真プレースホルダー';
+    const rr = r || findRec(currentId); $('cardCap').textContent = ((rr && recName(rr)) || '') + ' — 写真プレースホルダー';
   }
 }
 function stepCardPhoto(d) { if (cardPhotos.length > 1) { cardIdx = (cardIdx + d + cardPhotos.length) % cardPhotos.length; showCardPhoto(); } }
@@ -1810,10 +1810,13 @@ function revealPoints(pts, panel, minK) {
   const fx = (f.x0 + f.x1) / 2, fy = (f.y0 + f.y1) / 2;
   animateTo({ k, cx: (bx0 + bx1) / 2 - (fx - W / 2) / k, cy: (by0 + by1) / 2 - (fy - H / 2) / k }, 800);
 }
+// 黒い大きな文字 = 場所の名前(title)。青い小さな文字 = 行き先がいくつかある旅の名前(place。場所の名前と同じなら出さない)
+function recName(r) { return (r && (r.title || r.place)) || ''; }
+function recSeries(r) { return r && r.place && r.place !== r.title ? r.place : ''; }
 function openCard(id, minK) {
   const r = findRec(id); if (!r) return;
   currentId = id;
-  $('cardPlace').textContent = r.place || '';
+  $('cardPlace').textContent = recSeries(r); $('cardPlace').hidden = !recSeries(r);
   $('cardTitle').textContent = r.title || '';
   setCardTag(r);
   $('cardDesc').textContent = r.desc || '';
@@ -1827,7 +1830,7 @@ function openCard(id, minK) {
   if (r._el) r._el.classList.add('active');
   if (svBackdrop.classList.contains('open')) closeSceneView();
   backdrop.classList.add('open');
-  setHighlights([{ w: r._w, color: tagColor(r.tag), label: r.place || r.title || '' }]);
+  setHighlights([{ w: r._w, color: tagColor(r.tag), label: recName(r) }]);
   revealPoints([r._w], backdrop.querySelector('.card'), minK);
 }
 function closeCard() { { const v = $('cardVid'); v.pause(); } if (backdrop.classList.contains('open')) setHighlights([]); backdrop.classList.remove('open'); document.querySelectorAll('.mpin').forEach(p => p.classList.remove('active')); }
@@ -1961,7 +1964,7 @@ function openForm(rec, lat, lon) {
   $('fDelete').hidden = !rec;
   formBackdrop.classList.add('open');
   if (rec) checkCoord('num');
-  setTimeout(() => (rec ? $('fPlace') : $('fCoord')).focus(), 50);
+  setTimeout(() => (rec ? $('fTitle') : $('fCoord')).focus(), 50);
 }
 function closeForm() { formBackdrop.classList.remove('open'); picking = false; setAddMode(false); editing = null; setPreview(null); setHint('地図をクリックして、地点を置いてください'); }
 $('fCancel').addEventListener('click', closeForm);
@@ -2080,8 +2083,8 @@ $('fSave').addEventListener('click', () => {
   const title = $('fTitle').value.trim(), place = $('fPlace').value.trim();
   const prob = coordProblem(lat, lon);
   if (prob) { toast(prob); $('fCoord').focus(); return; }
-  if (!title && !place) { toast('場所の名前かタイトルを入力してください'); return; }
-  const data = { lat, lon, place: place || title, title: title || place, tag: $('fTag').value.trim(), yr: $('fYr').value.trim(), desc: $('fDesc').value.trim(), photos: formPhotos.slice(), photo: formPhotos[0] || '' };
+  if (!title) { toast('場所の名前を入力してください'); $('fTitle').focus(); return; }
+  const data = { lat, lon, place, title, tag: $('fTag').value.trim(), yr: $('fYr').value.trim(), desc: $('fDesc').value.trim(), photos: formPhotos.slice(), photo: formPhotos[0] || '' };
   let id;
   if (editing) { Object.assign(editing, data); id = editing.id; }
   else { id = 'u' + Date.now(); userRecords.push(Object.assign({ id, user: true }, data)); }
@@ -2094,7 +2097,7 @@ $('fSave').addEventListener('click', () => {
 });
 $('fDelete').addEventListener('click', () => { if (editing) { const r = editing; closeForm(); deleteRecord(r); } });
 function deleteRecord(r) {
-  if (!confirm('「' + (r.title || r.place) + '」を削除しますか?')) return;
+  if (!confirm('「' + recName(r) + '」を削除しますか?')) return;
   userRecords = userRecords.filter(x => x.id !== r.id);
   saveUser(); refreshRecords(); toast('削除しました');
 }
@@ -2198,7 +2201,7 @@ $('dImport').addEventListener('click', () => {
     (data.records || []).forEach(o => {
       if (!o || !isFinite(o.lat) || !isFinite(o.lon)) return;
       const id = o.id && !findRec(o.id) ? o.id : 'u' + Date.now() + '_' + added;
-      userRecords.push({ id, user: true, lat: +o.lat, lon: +o.lon, place: o.place || o.title || '', title: o.title || o.place || '', tag: o.tag || '', yr: o.yr || '', desc: o.desc || '', photos: Array.isArray(o.photos) ? o.photos.filter(Boolean) : (o.photo ? [o.photo] : []), photo: (Array.isArray(o.photos) && o.photos[0]) || o.photo || '' });
+      userRecords.push({ id, user: true, lat: +o.lat, lon: +o.lon, place: o.place && o.place !== o.title ? o.place : '', title: o.title || o.place || '', tag: o.tag || '', yr: o.yr || '', desc: o.desc || '', photos: Array.isArray(o.photos) ? o.photos.filter(Boolean) : (o.photo ? [o.photo] : []), photo: (Array.isArray(o.photos) && o.photos[0]) || o.photo || '' });
       added++;
     });
     let addedTrips = 0;
@@ -2635,7 +2638,7 @@ const PINNED_SCENERY = [];
 let sceneLocal = [];
 try { sceneLocal = JSON.parse(localStorage.getItem(LS_SCENE) || '[]'); if (!Array.isArray(sceneLocal)) sceneLocal = []; } catch (e) { sceneLocal = []; lsOK = false; }
 const ensureSceneLocal = () => { if (!Array.isArray(sceneLocal)) sceneLocal = []; };
-const recLabel = r => (r.place || '') + (r.title && r.title !== r.place ? ' — ' + r.title : '');
+const recLabel = r => recName(r) + (recSeries(r) ? ' — ' + recSeries(r) : '');
 function fillRecSelect(sel, value) {
   sel.innerHTML = '';
   const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '(選ばない)'; sel.append(o0);
@@ -2850,14 +2853,14 @@ function showSceneView() {
   [['from', '前の地点'], ['to', '次の地点(目的地)']].forEach(([key, label]) => {
     const r = it[key] && findRec(it[key]); if (!r) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn';
-    const s = document.createElement('small'); s.textContent = label; const n = document.createElement('span'); n.textContent = r.place || r.title; b.append(s, n);
+    const s = document.createElement('small'); s.textContent = label; const n = document.createElement('span'); n.textContent = recName(r); b.append(s, n);
     b.addEventListener('click', () => { closeSceneView(); openCard(r.id, 3); });
     lk.append(b);
   });
   // 景色の点と、前・次の地点を目立たせ、写真のパネルに隠れないように地図を動かす
   const hl = [{ w: project(+it.lon, +it.lat), color: '#C8643B', label: '景色', kind: 'scene' }];
   [['from', '前の地点'], ['to', '次の地点']].forEach(([key, label]) => {
-    const r = it[key] && findRec(it[key]); if (r && r._w) hl.push({ w: r._w, color: tagColor(r.tag), label: label + '：' + (r.place || r.title || '') });
+    const r = it[key] && findRec(it[key]); if (r && r._w) hl.push({ w: r._w, color: tagColor(r.tag), label: label + '：' + recName(r) });
   });
   // スマホでは点の強調・地図の移動はせず、カードを真ん中に出すだけにする
   if (innerWidth <= 720) return;

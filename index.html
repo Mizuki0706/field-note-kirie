@@ -805,11 +805,13 @@
 
   // アーカイブに載せるタグ（増やすときはここに足す）
   const ARCHIVE_TAGS = ['出版物', '旅'];
+  // 「一人旅」「18きっぷ旅」など、名前が「旅」で終わるタグ(行き方の種類)も旅としてアーカイブに載せる
+  const isArchiveTag = t => ARCHIVE_TAGS.indexOf(t) >= 0 || /.旅$/.test(t || '');
   // 水族館のまとめに載せるタグ
   const AQUARIUM_TAG = '水族館';
   // 最初から載っている記録のうち、アーカイブに載せないタグのものは隠す
   document.querySelectorAll('#archive .entry').forEach(row => {
-    const t = row.querySelector('.tag'); if (t && ARCHIVE_TAGS.indexOf(t.textContent.trim()) < 0) row.hidden = true;
+    const t = row.querySelector('.tag'); if (t && !isArchiveTag(t.textContent.trim())) row.hidden = true;
   });
 
   // 1) 最初から載っている記録にも「地図で見る」を付ける
@@ -835,9 +837,9 @@
       card.appendChild(link);
       aq.appendChild(card);
     } else if (inJapan(r)) {
-      if (ARCHIVE_TAGS.indexOf(r.tag) < 0) return;   // アーカイブに載せないタグ
+      if (!isArchiveTag(r.tag)) return;   // アーカイブに載せないタグ
       const row = el('div', 'entry'); row.id = id;
-      row.appendChild(el('div', 'place', r.place || ''));
+      row.appendChild(el('div', 'place', r.place && r.place !== r.title ? r.place : ''));   // 旅の名前があるときだけ
       const body = el('div'), tl = el('div', 'title-line');
       tl.appendChild(el('h3', '', r.title || r.place || ''));
       if (r.tag) tl.appendChild(el('span', 'tag', r.tag));
@@ -850,7 +852,7 @@
       dyn.appendChild(row);
     } else if (ov) {
       const card = el('div', 'o-card'); card.id = id;
-      card.appendChild(el('div', 'place', r.place || ''));
+      if (r.place && r.place !== r.title) card.appendChild(el('div', 'place', r.place));
       card.appendChild(el('h3', '', r.title || r.place || ''));
       if (r.desc) card.appendChild(el('p', '', r.desc));
       { const g = gallery(r); if (g) card.appendChild(g); }
@@ -951,7 +953,7 @@
     return { id, place: q('.place'), title: q('h3'), tag: q('.tag'), desc: q('p'), yr: q('.yr'), photos: [] };
   }
   function openPointCard(pt) {
-    document.getElementById('pcPlace').textContent = pt.place || '';
+    document.getElementById('pcPlace').textContent = pt.place && pt.place !== pt.title ? pt.place : '';
     document.getElementById('pcTitle').textContent = pt.title || '';
     const tg = document.getElementById('pcTag'); tg.textContent = pt.tag || ''; tg.style.display = pt.tag ? '' : 'none'; tg.style.setProperty('--pc', tagColor(pt.tag));
     document.getElementById('pcDesc').textContent = pt.desc || ''; document.getElementById('pcDesc').style.display = pt.desc ? '' : 'none';
@@ -989,7 +991,7 @@
     [['from', '前の地点'], ['to', '次の地点(目的地)']].forEach(([key, label]) => {
       const pt = it[key] && getPoint(it[key]); if (!pt) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-link';
-      const s = document.createElement('small'); s.textContent = label; const n = document.createElement('span'); n.textContent = pt.place || pt.title || '';
+      const s = document.createElement('small'); s.textContent = label; const n = document.createElement('span'); n.textContent = pt.title || pt.place || '';
       b.append(s, n); b.addEventListener('click', () => openPointCard(pt)); lk.appendChild(b);
     });
     document.getElementById('lbCount').textContent = lb.list.length > 1 ? (lb.i + 1) + ' / ' + lb.list.length : '';
