@@ -582,13 +582,13 @@
   }
   .card-close{
     position:absolute; top:16px; right:16px; z-index:2;
-    width:32px; height:32px; border-radius:50%;
-    background:var(--paper); border:1px solid var(--line);
+    width:32px; height:32px; 
     display:flex; align-items:center; justify-content:center;
-    font-size:1rem; color:var(--ink-soft);
-    transition:background-color .2s ease, color .2s ease;
+    /* 写真を隠さないよう、丸の背景はなしで × だけ（白い × に影をつけて、明るい写真でも見えるように） */
+    background:transparent; border:none; border-radius:0; color:#fff; font-size:1.6rem; line-height:1; text-shadow:0 0 3px rgba(40,39,34,.55), 0 1px 6px rgba(40,39,34,.45); cursor:pointer; transition:opacity .2s ease, transform .2s ease;
   }
-  .card-close:hover{ background:var(--teal-deep); color:var(--paper); }
+  .card-close:hover{ opacity:.75; transform:scale(1.1); }
+  .card.noph .card-close{ color:var(--ink-soft); text-shadow:none; }   /* 写真がないときは、明るい地の上なので濃い色の × に */
   .card-body{ padding:clamp(24px,4vw,36px); }
   .card-body .place{ font-size:.78rem; color:var(--teal-deep); letter-spacing:.06em; }
   .card-body .title-line{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-top:10px; }
@@ -1733,6 +1733,7 @@ function showCardPhoto(r) {
   const img = $('cardImg'), vid = $('cardVid'), ph = $('cardPh'), box = document.querySelector('#backdrop .card-photo');
   const n = cardPhotos.length;
   box.classList.toggle('multi', n > 1);
+  box.closest('.card').classList.toggle('noph', !n);
   vid.pause(); 
   if (n) {
     const info = mediaInfo(cardPhotos[cardIdx]);
