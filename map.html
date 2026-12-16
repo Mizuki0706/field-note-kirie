@@ -75,7 +75,7 @@
   /* ---------- full-page map ---------- */
   #stage{
     position:relative; flex:1; min-height:0;
-    background:#6B665C;   /* 紙をめくる瞬間にだけ見える机の色 */
+    background:url(img/kami-soft.png) 0 0/256px 256px, var(--teal-pale);   /* 海: 水色の色紙。むらは画面に固定（拡大しても変わらない） */
     overflow:hidden;
     touch-action:none;
     cursor:grab;
@@ -83,46 +83,7 @@
   }
   #stage.dragging{ cursor:grabbing; }
   #stage.adding{ cursor:crosshair; }
-  /* 紙そのもの（海: 水色の色紙。むらは画面に固定で、拡大しても変わらない） */
-  #sheet{ position:absolute; inset:0; background:url(img/kami-soft.png) 0 0/256px 256px, var(--teal-pale); }
   #world{ position:absolute; inset:0; width:100%; height:100%; display:block; }
-
-  /* ---------- 紙のおもて（道中の景色）・うら（記録） ---------- */
-  #sheet, #world, #japan, #paperTint, #trips, #scenePins, #pins, #prevLayer, #hlLayer{ backface-visibility:hidden; transform-origin:50% 50%; }
-  #pins, #scenePins, #trips{ transition:opacity .3s ease, filter .3s ease; }
-  /* おもて: 景色が主役。記録の点は裏から透けて見えるだけ（押せない） */
-  #stage:not(.side-back):not(.adding) #pins{ opacity:.2; filter:blur(.5px) saturate(.6); }
-  #stage:not(.side-back):not(.adding) #pins .mpin, #stage:not(.side-back):not(.adding) #pins .mcl{ pointer-events:none; }
-  /* うら: 生成りの紙に、記録の点。景色と旅の線は透けて見えるだけ */
-  #stage.side-back #sheet{ background:url(img/kami-soft.png) 0 0/256px 256px, #EDE4D1; }
-  #stage.side-back #world, #stage.side-back #japan{ filter:sepia(.55) saturate(.7) brightness(1.02); }
-  /* うらは生成りの紙: 陸も海もまとめて少し黄なりに染める */
-  #paperTint{ position:absolute; inset:0; pointer-events:none; background:#E3D3B2; mix-blend-mode:multiply; opacity:0; }
-  #stage.side-back #paperTint{ opacity:.5; }
-  #stage.side-back:not(.adding) #scenePins{ opacity:.18; filter:blur(.5px) saturate(.6); }
-  #stage.side-back:not(.adding) #scenePins .spin{ pointer-events:none; }
-  #stage.side-back:not(.adding) #trips{ opacity:.25; }
-  #stage.side-back .rtitle .en{ color:#6B5B3E; }
-  #stage.flipping .ui:not(.flipbtn){ opacity:.0; transition:opacity .15s ease; }
-  .flipbtn{
-    right:18px; bottom:118px; width:76px; height:76px; padding:0;
-    background:url(img/kami.png) 0 0/128px 128px, var(--paper); border:none; cursor:pointer;
-    clip-path:polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
-    filter:drop-shadow(.6px 1.2px .8px rgba(40,39,34,.35));
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
-    font-family:var(--sans); color:var(--ink); transition:transform .2s ease;
-  }
-  .flipbtn::after{   /* 折り返した角から、うら（またはおもて）の色がのぞく */
-    content:''; position:absolute; top:0; right:0; width:22px; height:22px;
-    background:url(img/kami.png) 0 0/128px 128px, #E4D9C2;
-    clip-path:polygon(0 0, 0 100%, 100% 100%); box-shadow:inset 0 0 0 1px rgba(40,39,34,.08);
-  }
-  #stage.side-back .flipbtn{ background:url(img/kami.png) 0 0/128px 128px, #EFE7D6; }
-  #stage.side-back .flipbtn::after{ background:url(img/kami.png) 0 0/128px 128px, var(--teal-pale); }
-  .flipbtn:hover{ transform:translateY(-2px) rotate(-2deg); }
-  .flipbtn .k{ font-size:.58rem; letter-spacing:.18em; color:var(--ink-soft); }
-  .flipbtn .v{ font-family:var(--serif); font-size:.86rem; letter-spacing:.08em; }
-  .flipbtn .s{ font-size:.56rem; letter-spacing:.1em; color:var(--ink-soft); }
   #japan{
     position:absolute; inset:0; width:100%; height:100%;
     pointer-events:none; overflow:visible;
@@ -758,8 +719,7 @@
     .tools{ top:auto; bottom:22px; right:auto; left:14px; flex-wrap:wrap; max-width:calc(100% - 110px); }
     .tools .btn{ padding:7px 11px; font-size:.72rem; }
     .tpanel{ top:auto; bottom:8px; left:8px; right:8px; width:auto; max-height:56%; }
-    #stage.panel-open .tools, #stage.panel-open .zoom, #stage.panel-open .scale, #stage.panel-open .rtitle, #stage.panel-open .flipbtn{ display:none; }
-    .flipbtn{ right:12px; bottom:112px; width:66px; height:66px; }
+    #stage.panel-open .tools, #stage.panel-open .zoom, #stage.panel-open .scale, #stage.panel-open .rtitle{ display:none; }
     .rtitle{ bottom:72px; left:16px; }
     .scale{ right:66px; bottom:28px; }
     .hint{ top:60px; max-width:92vw; white-space:normal; }
@@ -788,7 +748,6 @@
 </header>
 
 <div id="stage">
-  <div id="sheet"></div>
   <canvas id="world"></canvas>
 
   <svg id="japan" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -811,7 +770,6 @@
     </g>
   </svg>
 
-  <div id="paperTint"></div>
   <svg id="trips" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
       <filter id="kamiCut" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
         <!-- 色紙のむら（明るい所と暗い所）と、横向きの刷毛目 -->
@@ -852,7 +810,6 @@
   </div>
 
   <div class="ui legend" id="legend" hidden></div>
-  <button class="ui flipbtn" id="flipBtn" type="button" aria-label="紙をめくって、うら（記録）を見る"><span class="k">めくる</span><span class="v" id="flipV">うら</span><span class="s" id="flipS">記録の地点</span></button>
 
   <div class="ui hint" id="hint"><span>地図をクリックして、地点を置いてください</span><button type="button" id="hintCancel">キャンセル</button></div>
   <div class="ui status" id="status"></div>
@@ -1857,37 +1814,8 @@ function revealPoints(pts, panel, minK) {
 // 黒い大きな文字 = 場所の名前(title)。青い小さな文字 = 行き先がいくつかある旅の名前(place。場所の名前と同じなら出さない)
 function recName(r) { return (r && (r.title || r.place)) || ''; }
 function recSeries(r) { return r && r.place && r.place !== r.title ? r.place : ''; }
-// 紙のおもて（道中の景色）とうら（記録の地点）。めくると、地図の位置はそのままで面が入れ替わる
-let mapSide = 'front';
-const FLIP_IDS = ['sheet', 'world', 'japan', 'paperTint', 'trips', 'scenePins', 'pins', 'prevLayer', 'hlLayer'];
-function updateFlipBtn() {
-  const back = mapSide === 'back';
-  $('flipV').textContent = back ? 'おもて' : 'うら';
-  $('flipS').textContent = back ? '道中の景色' : '記録の地点';
-  $('flipBtn').setAttribute('aria-label', back ? '紙をめくって、おもて（道中の景色）に戻る' : '紙をめくって、うら（記録）を見る');
-}
-function setSide(s, anim = true) {
-  if (s === mapSide) return;
-  mapSide = s;
-  const apply = () => { stage.classList.toggle('side-back', s === 'back'); updateFlipBtn(); };
-  const els = FLIP_IDS.map(id => document.getElementById(id)).filter(Boolean);
-  if (!anim || !els[0].animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
-  const d = s === 'back' ? 1 : -1, P = 'perspective(2400px) ';
-  stage.classList.add('flipping');
-  const out = els.map(e => e.animate([{ transform: P + 'rotateY(0deg)' }, { transform: P + 'rotateY(' + (90 * d) + 'deg)' }], { duration: 260, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' }));
-  out[0].onfinish = () => {
-    apply();
-    els.forEach(e => e.animate([{ transform: P + 'rotateY(' + (-90 * d) + 'deg)' }, { transform: P + 'rotateY(0deg)' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.3,1)' }));
-    out.forEach(a => a.cancel());
-    setTimeout(() => stage.classList.remove('flipping'), 380);
-  };
-}
-$('flipBtn').addEventListener('click', () => { closeCard(); closeSceneView(); setSide(mapSide === 'back' ? 'front' : 'back'); });
-$('flipBtn').addEventListener('pointerdown', e => e.stopPropagation());
-
 function openCard(id, minK) {
   const r = findRec(id); if (!r) return;
-  setSide('back');
   currentId = id;
   $('cardPlace').textContent = recSeries(r); $('cardPlace').hidden = !recSeries(r);
   $('cardTitle').textContent = r.title || '';
@@ -2552,7 +2480,7 @@ function renderTripView() {
 }
 function selectTrip(t) {
   if (tripEdit || !t) return;
-  selectedTrip = t; closeMenus(); closeCard(); setSide('front');
+  selectedTrip = t; closeMenus(); closeCard();
   renderTripView(); openPanel(); applyTripClasses();
   flyToTrip(t); startReveal(600);
   renderTripMenu();
@@ -2952,7 +2880,7 @@ function fitSceneMedia(n) {
   $('sceneViewBox').classList.toggle('row', row);
   $('sceneViewBox').style.width = Math.max(mw, narrow ? 180 : 300).toFixed(1) + 'px';
 }
-function openSceneView(list, i) { setSide('front'); svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
+function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
 function closeSceneView() { if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
 $('svClose').addEventListener('click', closeSceneView);
 svBackdrop.addEventListener('click', e => { if (e.target === svBackdrop) closeSceneView(); });
@@ -3130,7 +3058,6 @@ function openFromHash() {
   const id = decodeURIComponent(m[2]);
   if (m[1] === 'r') {
     const r = findRec(id); if (!r) return;
-    setSide('back', false);
     animateTo({ k: Math.max(view.k, 3), cx: r._w[0], cy: r._w[1] }, 1000);
     setTimeout(() => openCard(id), 900);
   } else {
