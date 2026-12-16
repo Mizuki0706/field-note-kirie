@@ -374,6 +374,17 @@
   #sceneLinks path{ fill:none; stroke:#C8643B; stroke-width:2.4; stroke-dasharray:6 4; stroke-linecap:butt;   /* 切り絵版: 紙のミシン目のような破線 */ opacity:.9; transition:opacity .25s ease, stroke-width .25s ease; }
   #sceneLinks.dim path{ opacity:.25; }
   #sceneLinks path.on{ opacity:1; stroke-width:3.4; }
+
+  /* ---------- 景色の小さな写真の四角（点の代わり） ---------- */
+  .spin .sd.th{ left:0; top:0; width:auto; height:auto; border-radius:0; transform:translate(-50%,-50%); transition:transform .25s ease, box-shadow .25s ease; }
+  .spin .sd.th img, .spin .sd.th video{ display:block; height:30px; width:auto; max-width:44px; min-width:17px; object-fit:cover; pointer-events:none; }
+  .spin .sprev{ bottom:24px; }
+  /* 切り絵版: 紙に貼った小さな写真。少しずつ傾ける */
+  .spin .sd.th{ clip-path:none; background:url(img/kami.png) 0 0/128px 128px, var(--paper); padding:3px; border-bottom:3px solid transparent; }
+  .spin:nth-child(3n+1) .sd.th{ transform:translate(-50%,-50%) rotate(-3deg); clip-path:none; }
+  .spin:nth-child(3n+2) .sd.th{ transform:translate(-50%,-50%) rotate(2.5deg); clip-path:none; }
+  .spin:nth-child(3n) .sd.th{ transform:translate(-50%,-50%) rotate(-1deg); }
+  .spin:hover .sd.th, .spin:focus-visible .sd.th{ transform:translate(-50%,-50%) rotate(0deg) scale(1.25); }
   #scenePins:has(.spin:hover, .spin:focus-visible){ z-index:4; }
   .spin:hover, .spin:focus-visible{ z-index:1; }
 
@@ -2163,7 +2174,7 @@ function buildPublish() {
   };
   const records = pinnedRecords().concat(userRecords).map(r => clean(r, 'pin'));
   const trips = pinnedTrips().concat(userTrips).map(x => clean(x, 'trip'));
-  const scenery = sceneryItems().map(x => { const o = { id: x.id, src: exportMedia(x.src, 'scene-' + safe(x.id), files), caption: x.caption || '', ts: x.ts || 0 }; if (hasLL(x)) { o.lat = x.lat; o.lon = x.lon; } if (x.from && findRec(x.from)) o.from = x.from; if (x.to && findRec(x.to)) o.to = x.to; return o; }).filter(x => x.src);
+  const scenery = sceneryItems().map(x => { const o = { id: x.id, src: exportMedia(x.src, 'scene-' + safe(x.id), files), caption: x.caption || '', ts: x.ts || 0 }; if (hasLL(x)) { o.lat = x.lat; o.lon = x.lon; } if (x.from && findRec(x.from)) o.from = x.from; if (x.to && findRec(x.to)) o.to = x.to; if (x.thumb && !/^(blob|data|idb):/.test(x.thumb)) o.thumb = x.thumb; return o; }).filter(x => x.src);
   const js = '// Fieldnotes 公開用データ(地図ページの「公開・データ」から書き出したものです)\n// map.html と同じ場所に置くと、公開したページにも地点・旅・景色が表示されます。\nwindow.FIELDNOTES_PINNED = ' + JSON.stringify({ tags: tagList(), records, trips, scenery }, null, 2) + ';\n';
   return { js, files, records, trips, scenery };
 }
@@ -2668,7 +2679,7 @@ function sceneryItems() {
 }
 function sceneEdit(id) {                       // 公開済みの景色は、手元にコピーを作ってから変更する
   let x = sceneLocal.find(s => s.id === id);
-  if (!x) { const p = pinnedScenery().find(s => s.id === id); if (!p) return null; x = { id: p.id, src: p.src, caption: p.caption || '', ts: p.ts || 0 }; if (hasLL(p)) { x.lat = p.lat; x.lon = p.lon; } if (p.from) x.from = p.from; if (p.to) x.to = p.to; sceneLocal.push(x); }
+  if (!x) { const p = pinnedScenery().find(s => s.id === id); if (!p) return null; x = { id: p.id, src: p.src, caption: p.caption || '', ts: p.ts || 0 }; if (hasLL(p)) { x.lat = p.lat; x.lon = p.lon; } if (p.from) x.from = p.from; if (p.to) x.to = p.to; if (p.thumb) x.thumb = p.thumb; sceneLocal.push(x); }
   return x;
 }
 const sceneBackdrop = $('sceneBackdrop');
@@ -2829,7 +2840,13 @@ function renderSceneMarkers() {
   list.forEach((it, i) => {
     const el = document.createElement('div'); el.className = 'spin'; el.tabIndex = 0; el.setAttribute('role', 'button');
     el.setAttribute('aria-label', '道中の景色 ' + fmtLL(it.lat, it.lon));
-    el.innerHTML = '<span class="sd"></span><div class="sprev"></div>';
+    el.innerHTML = '<span class="sd th"></span><div class="sprev"></div>';
+    { // 景色は丸い点ではなく、小さな写真の四角で見せる（動画は先頭あたりの1コマ）
+      const sd = el.querySelector('.sd'); let t;
+      if (it.thumb || mediaInfo(it.src).type !== 'video') { t = document.createElement('img'); t.src = it.thumb || mediaInfo(it.src).url; t.alt = ''; t.decoding = 'async'; }
+      else { t = document.createElement('video'); t.muted = true; t.playsInline = true; t.preload = 'metadata'; t.src = mediaInfo(it.src).url + '#t=0.5'; }
+      t.draggable = false; sd.append(t);
+    }
     let tear = null; const load = () => { if (!tear) tear = buildTornPreview(el.querySelector('.sprev'), it.src); tear.retear(); };
     el.addEventListener('mouseenter', load); el.addEventListener('focus', load);
     el.addEventListener('click', e => { e.stopPropagation(); if (tripEdit || picking || formOpen()) return; openSceneView(list, i); });
