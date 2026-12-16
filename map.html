@@ -369,6 +369,11 @@
   /* 写真を出している間は、景色の層を地点のピンより手前に出して、写真がピンに隠れないようにする */
   #pins{ z-index:2; }
   #scenePins{ z-index:3; }
+  /* 道中の線: 前の地点 → 景色 → 次の地点 を結ぶ。景色が地点と地点の「あいだ」にあることを見せる */
+  #sceneLinks{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:1; }
+  #sceneLinks path{ fill:none; stroke:#C8643B; stroke-width:2.4; stroke-dasharray:6 4; stroke-linecap:butt;   /* 切り絵版: 紙のミシン目のような破線 */ opacity:.9; transition:opacity .25s ease, stroke-width .25s ease; }
+  #sceneLinks.dim path{ opacity:.25; }
+  #sceneLinks path.on{ opacity:1; stroke-width:3.4; }
   #scenePins:has(.spin:hover, .spin:focus-visible){ z-index:4; }
   .spin:hover, .spin:focus-visible{ z-index:1; }
 
@@ -785,6 +790,7 @@
       </filter>
     </defs><g id="tripsG"></g><circle id="tripDot" r="5.5" style="display:none"></circle></svg>
 
+  <svg id="sceneLinks" aria-hidden="true"></svg>
   <div id="scenePins"></div>
   <div id="pins"></div>
   <div id="prevLayer"><div class="mpin prev" id="prevPin"><div class="mp"><span class="ring"></span><span class="dot"></span></div></div></div>
@@ -1584,7 +1590,7 @@ function render() {
     drawLand(); drawBorders();
     ctx.restore();
   }
-  updateJapan(); updateTrips(); updatePins(); updateScenePins(); updateHighlights(); updateScale();
+  updateJapan(); updateTrips(); updatePins(); updateScenePins(); updateSceneLinks(); updateHighlights(); updateScale();
 }
 
 /* =====================================================================
@@ -2746,7 +2752,7 @@ $('sceneBulkPick').addEventListener('click', () => {
 });
 
 /* ---------- 地図の上の景色の丸 ---------- */
-const scenePins = $('scenePins'); let sceneMarks = [];
+const scenePins = $('scenePins'); let sceneMarks = [], sceneMarkList = [];
 /* ---------- 景色のプレビュー: 破れた紙の下からカラー写真 ---------- */
 // 破れ目の形: 縦長の楕円をゆらし、細かいギザギザをつけた多角形（% 指定）。境界に線や影はつけない
 function tornShape() {
@@ -2818,8 +2824,8 @@ function buildTornPreview(box, src) {
   };
 }
 function renderSceneMarkers() {
-  scenePins.innerHTML = ''; sceneMarks = [];
-  const list = sceneryItems().filter(hasLL);
+  scenePins.innerHTML = ''; sceneMarks = []; sceneLinkSvg.innerHTML = ''; sceneLinks = [];
+  const list = sceneryItems().filter(hasLL); sceneMarkList = list;
   list.forEach((it, i) => {
     const el = document.createElement('div'); el.className = 'spin'; el.tabIndex = 0; el.setAttribute('role', 'button');
     el.setAttribute('aria-label', '道中の景色 ' + fmtLL(it.lat, it.lon));
@@ -2829,9 +2835,35 @@ function renderSceneMarkers() {
     el.addEventListener('click', e => { e.stopPropagation(); if (tripEdit || picking || formOpen()) return; openSceneView(list, i); });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
     el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('dblclick', e => e.stopPropagation());
+    el.addEventListener('mouseenter', () => lightLinks(i)); el.addEventListener('mouseleave', () => { if (!svBackdrop.classList.contains('open')) lightLinks(-1); });
     scenePins.append(el); sceneMarks.push({ el, w: project(it.lon, it.lat) });
+    [['from', 1], ['to', -1]].forEach(([key, bend]) => {
+      if (!it[key]) return;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      sceneLinkSvg.append(path); sceneLinks.push({ path, s: i, rid: it[key], key, bend });
+    });
   });
   renderLegend(); requestRender();
+}
+// 道中の線（前の地点 → 景色 → 次の地点）。ゆるく曲げて、手で引いた道のりのように見せる
+const sceneLinkSvg = $('sceneLinks'); let sceneLinks = [];
+function lightLinks(i) {
+  sceneLinkSvg.classList.toggle('dim', i >= 0 && sceneLinks.some(l => l.s === i));
+  sceneLinks.forEach(l => l.path.classList.toggle('on', l.s === i));
+}
+function updateSceneLinks() {
+  const { k, tx, ty } = view, off = hiddenTags.has('@scene');
+  sceneLinks.forEach(l => {
+    const r = findRec(l.rid), m = sceneMarks[l.s];
+    if (off || !r || !r._w || !m) { l.path.style.display = 'none'; return; }
+    let a = [r._w[0] * k + tx, r._w[1] * k + ty], b = [m.w[0] * k + tx, m.w[1] * k + ty];
+    if (l.key === 'to') [a, b] = [b, a];
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    if (len < 2) { l.path.style.display = 'none'; return; }
+    const c = [(a[0] + b[0]) / 2 - dy * .14 * l.bend, (a[1] + b[1]) / 2 + dx * .14 * l.bend];
+    l.path.style.display = '';
+    l.path.setAttribute('d', 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'Q' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1));
+  });
 }
 function updateScenePins() {
   const { k, tx, ty } = view, off = hiddenTags.has('@scene');
@@ -2844,6 +2876,7 @@ function updateScenePins() {
 let svList = [], svI = 0; const svBackdrop = $('sceneViewBackdrop');
 function showSceneView() {
   const it = svList[svI], box = $('svMedia'); box.innerHTML = '';
+  lightLinks(svList === sceneMarkList ? svI : -1);
   const n = mediaEl(it.src); if (n.tagName === 'VIDEO') { n.controls = false; n.muted = true; n.loop = true; n.autoplay = true; n.playsInline = true; n.setAttribute('playsinline', ''); n.disablePictureInPicture = true; n.removeAttribute('src'); n.src = mediaInfo(it.src).url; }
   $('sceneViewBox').style.width = '';
   const fit = () => fitSceneMedia(n);
@@ -2881,7 +2914,7 @@ function fitSceneMedia(n) {
   $('sceneViewBox').style.width = Math.max(mw, narrow ? 180 : 300).toFixed(1) + 'px';
 }
 function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
-function closeSceneView() { if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
+function closeSceneView() { lightLinks(-1); if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
 $('svClose').addEventListener('click', closeSceneView);
 svBackdrop.addEventListener('click', e => { if (e.target === svBackdrop) closeSceneView(); });
 sceneBackdrop.addEventListener('click', e => { if (e.target === sceneBackdrop) closeScene(); });
