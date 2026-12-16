@@ -621,7 +621,8 @@ window.FIELDNOTES_PINNED = {
       "caption": "",
       "ts": 1795755418288,
       "lat": 36.72323,
-      "lon": 138.24827
+      "lon": 138.24827,
+      "thumb": "img/thumb-smwyiesog0rkm.jpg"
     },
     {
       "id": "wakj1d4o44ndh",
@@ -629,7 +630,8 @@ window.FIELDNOTES_PINNED = {
       "caption": "",
       "ts": 1785058887000,
       "lat": 34.667,
-      "lon": 135.302
+      "lon": 135.302,
+      "thumb": "img/thumb-wakj1d4o44ndh.jpg"
     },
     {
       "id": "smx8sehd00os3",
@@ -639,7 +641,8 @@ window.FIELDNOTES_PINNED = {
       "lat": 33.93399,
       "lon": 130.92902,
       "from": "u1796376742956",
-      "to": "u1795076988180"
+      "to": "u1795076988180",
+      "thumb": "img/thumb-smx8sehd00os3.jpg"
     },
     {
       "id": "smx8q1llx05od",
@@ -648,7 +651,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1796372901285,
       "lat": 35.626,
       "lon": 137.877,
-      "to": "u1795077334280"
+      "to": "u1795077334280",
+      "thumb": "img/thumb-smx8q1llx05od.jpg"
     },
     {
       "id": "p5y7jnyhacvgd",
@@ -657,7 +661,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1725484552310,
       "lat": 36.7471,
       "lon": 138.3151,
-      "to": "u1796943432532"
+      "to": "u1796943432532",
+      "thumb": "img/thumb-p5y7jnyhacvgd.jpg"
     },
     {
       "id": "2fwoc28yiv2ff",
@@ -665,7 +670,8 @@ window.FIELDNOTES_PINNED = {
       "caption": "",
       "ts": 1777963597000,
       "lat": 36.4928,
-      "lon": 136.5872
+      "lon": 136.5872,
+      "thumb": "img/thumb-2fwoc28yiv2ff.jpg"
     },
     {
       "id": "zozjupu2pwdwf",
@@ -673,7 +679,8 @@ window.FIELDNOTES_PINNED = {
       "caption": "",
       "ts": 1725437330000,
       "lat": 36.4508,
-      "lon": 138.0691
+      "lon": 138.0691,
+      "thumb": "img/thumb-zozjupu2pwdwf.jpg"
     },
     {
       "id": "zkousefn8lv6k",
@@ -682,7 +689,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1785061993000,
       "lat": 34.6153,
       "lon": 134.9554,
-      "to": "u1796376742956"
+      "to": "u1796376742956",
+      "thumb": "img/thumb-zkousefn8lv6k.jpg"
     },
     {
       "id": "2e37zxe9gkgfw",
@@ -691,7 +699,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1774663419000,
       "lat": 40.5985,
       "lon": 140.4721,
-      "to": "u1797090100007"
+      "to": "u1797090100007",
+      "thumb": "img/thumb-2e37zxe9gkgfw.jpg"
     },
     {
       "id": "waglewsftli34",
@@ -700,7 +709,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1793232825000,
       "lat": 34.4275,
       "lon": 133.8154,
-      "to": "u1797262293791"
+      "to": "u1797262293791",
+      "thumb": "img/thumb-waglewsftli34.jpg"
     },
     {
       "id": "ch021me50lux5",
@@ -709,7 +719,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1797262783924,
       "lat": 34.489,
       "lon": 134.062,
-      "to": "u1796376645156"
+      "to": "u1796376645156",
+      "thumb": "img/thumb-ch021me50lux5.jpg"
     }
   ]
 };
