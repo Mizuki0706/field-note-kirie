@@ -434,6 +434,20 @@
   .sv-meta{ padding:14px 22px 18px; }
   .sv-meta .cap{ font-size:.92rem; color:var(--ink); min-height:1.4em; }
   .sv-meta .ll{ font-size:.78rem; letter-spacing:.06em; color:var(--ink-soft); font-variant-numeric:tabular-nums; margin-top:4px; }
+  /* ---------- 景色のカード: 上に文字、下に風景（風景の上の端は、なだらかな切り口） ---------- */
+  .sv-head{ position:relative; padding:26px 50px 14px 22px; background:url(img/kami.png) 0 0/128px 128px, var(--paper); }
+  .sv-kicker{ font-size:.58rem; letter-spacing:.22em; color:var(--ink-soft); }
+  .sv-ttl{ font-family:var(--serif); font-weight:500; font-size:1.3rem; line-height:1.45; letter-spacing:.04em; color:var(--ink); margin-top:10px; }
+  .sv-date{ font-family:var(--serif); font-size:.82rem; letter-spacing:.12em; color:var(--ink-soft); margin-top:4px; font-variant-numeric:tabular-nums; }
+  .sv-head .cap{ font-size:.82rem; color:var(--ink-soft); margin-top:10px; }
+  .sv-head .cap:empty{ display:none; }
+  .sv-vert{ position:absolute; right:16px; top:58px; writing-mode:vertical-rl; font-size:.56rem; letter-spacing:.22em; color:var(--ink-soft); opacity:.8; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .sv-head .sv-links{ padding:14px 0 0; gap:6px; }
+  .sv-head .sv-links .btn{ padding:6px 12px; }
+  .sv-card .card-close{ color:var(--ink-soft); text-shadow:none; }
+  .backdrop.side .sv-card .sv-media{ background:transparent; }
+  .sv-card .sv-media{ filter:drop-shadow(0 -1.5px 1.2px rgba(40,39,34,.28)); margin-top:-2px; }
+  .sv-card .sv-media img, .sv-card .sv-media video{ max-height:none; background:transparent; }
   .sv-links{ display:flex; gap:8px; flex-wrap:wrap; padding:0 22px 20px; }
   .sv-links:empty{ display:none; }
   .sv-links .btn{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; padding:8px 16px; }
@@ -996,9 +1010,15 @@
 <div class="backdrop side" id="sceneViewBackdrop">
   <div class="card sv-card" id="sceneViewBox" role="dialog" aria-modal="true">
     <button class="card-close" id="svClose" type="button" aria-label="閉じる" style="z-index:3">×</button>
+    <div class="sv-head">
+      <div class="sv-kicker">ON THE WAY ・ 道中の景色</div>
+      <h3 class="sv-ttl" id="svTtl"></h3>
+      <div class="sv-date" id="svDate"></div>
+      <div class="cap" id="svCap"></div>
+      <div class="sv-links" id="svLinks"></div>
+      <div class="sv-vert" id="svLL" aria-hidden="true"></div>
+    </div>
     <div class="sv-media" id="svMedia"></div>
-    <div class="sv-meta"><div class="cap" id="svCap"></div><div class="ll" id="svLL"></div></div>
-    <div class="sv-links" id="svLinks"></div>
   </div>
 </div>
 
@@ -2899,7 +2919,15 @@ function showSceneView() {
   const fit = () => fitSceneMedia(n);
   if (n.tagName === 'VIDEO') n.addEventListener('loadedmetadata', fit); else if (n.complete) fit(); else n.addEventListener('load', fit);
   box.append(n);
-  $('svCap').textContent = it.caption || ''; $('svLL').textContent = '緯度 ' + (+(+it.lat).toFixed(5)) + '  /  経度 ' + (+(+it.lon).toFixed(5));
+  $('svCap').textContent = it.caption || '';
+  $('svLL').textContent = (+(+it.lat).toFixed(4)) + ' N  ' + (+(+it.lon).toFixed(4)) + ' E';
+  { // 見出しは「次の地点へ向かう途中」。データから自動で作る
+    const to = it.to && findRec(it.to), fr = it.from && findRec(it.from);
+    $('svTtl').textContent = to ? recName(to) + 'へ向かう途中' : fr ? recName(fr) + 'から' : '道中';
+    const d = it.ts ? new Date(+it.ts) : null;
+    $('svDate').textContent = d && !isNaN(d) ? d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') : '';
+  }
+  n.style.clipPath = cutEdge(it.id);
   const lk = $('svLinks'); lk.innerHTML = '';
   [['from', '前の地点'], ['to', '次の地点(目的地)']].forEach(([key, label]) => {
     const r = it[key] && findRec(it[key]); if (!r) return;
@@ -2919,16 +2947,30 @@ function showSceneView() {
   if (svBackdrop.classList.contains('open')) revealPoints(hl.map(h => h.w), $('sceneViewBox'));
 }
 // 景色の枠を、写真・動画の縦横比に合わせた大きさにする
+// 風景の上の端を、山や丘のようななだらかな切り口にする（景色ごとに形が少しずつ違う）
+function cutEdge(seed) {
+  let h = 2166136261; for (const c of String(seed)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+  const w = [[1 + rnd() * 1.2, rnd() * 6.3, .55], [2.2 + rnd() * 1.8, rnd() * 6.3, .3], [5 + rnd() * 3, rnd() * 6.3, .12]];
+  const tilt = (rnd() - .5) * .5, pts = [];
+  for (let i = 0; i <= 48; i++) {
+    const x = i / 48; let v = .5 + tilt * (x - .5);
+    w.forEach(([f, ph, a]) => { v += Math.sin(x * f * Math.PI + ph) * a * .5; });
+    pts.push((x * 100).toFixed(2) + '% ' + (4 + Math.max(0, Math.min(1, v)) * 34).toFixed(1) + 'px');
+  }
+  return 'polygon(' + pts.join(',') + ',100% 100%,0 100%)';
+}
 function fitSceneMedia(n) {
   const w = n.videoWidth || n.naturalWidth, h = n.videoHeight || n.naturalHeight; if (!w || !h) return;
   const narrow = innerWidth <= 720;
   const maxW = narrow ? innerWidth - 32 : Math.min(560, innerWidth * .42);
-  const maxH = narrow ? Math.max(160, innerHeight * .86 - 32 - 170) : innerHeight * .6;
+  const maxH = narrow ? Math.max(160, innerHeight * .86 - 32 - 230) : innerHeight * .55;
   const row = false;
-  const mw = Math.min(maxW, maxH * w / h);
+  let mw = Math.min(maxW, maxH * w / h);
+  if (mw < (narrow ? 200 : 260)) mw = narrow ? 200 : 260;   // 細すぎると見出しが窮屈なので、写真を少し大きくしてカードの幅いっぱいにする
   n.style.width = mw.toFixed(1) + 'px'; n.style.height = (mw * h / w).toFixed(1) + 'px';
   $('sceneViewBox').classList.toggle('row', row);
-  $('sceneViewBox').style.width = Math.max(mw, narrow ? 180 : 300).toFixed(1) + 'px';
+  $('sceneViewBox').style.width = Math.max(mw, narrow ? 200 : 260).toFixed(1) + 'px';
 }
 function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
 function closeSceneView() { lightLinks(-1); if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
