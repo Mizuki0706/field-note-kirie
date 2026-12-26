@@ -21,7 +21,7 @@
 /* ---------- ハサミで切り抜く(TOPの写真と地図の上) ---------- */
 .hero{ touch-action:none; user-select:none; -webkit-user-select:none; }
 @media (hover:hover) and (pointer:fine){ .hero{ cursor:none; } }
-.hero-cut{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; pointer-events:none; }
+.hero-cut{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:4; pointer-events:none; }   /* 切り抜きは地図や座標よりも上 */
 .hero-reset{
   position:absolute; right:clamp(16px,3vw,36px); bottom:clamp(16px,3vw,32px); z-index:5;
   display:flex; align-items:center; gap:7px;
