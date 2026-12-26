@@ -399,6 +399,9 @@
   .backdrop.side.open .card{ pointer-events:auto; }
   .backdrop.side .card{ width:min(420px, 40vw); max-height:100%; box-shadow:0 8px 28px rgba(40,39,34,.2); }
   .backdrop.side .card.sv-card{ width:min(440px, 42vw); }
+  /* 地点のカードは写真を大きめに見せる */
+  #backdrop.side .card{ width:min(540px, 46vw); }
+  #backdrop.side .card-photo{ aspect-ratio:4/3; }
   /* 景色の写真・動画は縦横比に合わせて枠の大きさを変える（黒い余白を出さない）。大きさは JS で決める */
   .backdrop.side .sv-media{ background:var(--paper); }
   .backdrop.side .sv-media img, .backdrop.side .sv-media video{ max-height:none; background:transparent; margin:0 auto; }
@@ -415,6 +418,8 @@
     #sceneViewBackdrop.side{ align-items:center; justify-content:center; padding:16px; background:rgba(40,39,34,.32); transition:opacity .3s ease, background .3s ease; }
     #sceneViewBackdrop.side.open{ pointer-events:auto; }
     #sceneViewBackdrop.side .card.sv-card{ max-height:calc(100% - 8px); overflow:auto; }
+    #backdrop.side .card{ width:100%; max-height:68vh; }
+    #backdrop.side .card-photo{ aspect-ratio:4/3; }
   }
   #hlLayer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:5; }
   #pins, #scenePins{ transition:opacity .3s ease; }
