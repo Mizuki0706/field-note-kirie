@@ -18,63 +18,26 @@
   padding:2px 8px; border-radius:2px; margin-left:4px;
 }
 
-/* ---------- ハサミで切り抜く ---------- */
-.cut-hero{
-  position:relative; height:calc(100vh - 62px); min-height:520px;
-  padding:0; overflow:hidden; background:#2b2a26;
-  touch-action:none; user-select:none; -webkit-user-select:none;
+/* ---------- ハサミで切り抜く(TOPの写真と地図の上) ---------- */
+.hero{ touch-action:none; user-select:none; -webkit-user-select:none; }
+@media (hover:hover) and (pointer:fine){ .hero{ cursor:none; } }
+.hero-cut{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:1; pointer-events:none; }
+.hero-reset{
+  position:absolute; right:clamp(16px,3vw,36px); bottom:clamp(16px,3vw,32px); z-index:5;
+  font:inherit; font-weight:300; font-size:.86rem; letter-spacing:.06em; color:#fff; cursor:pointer;
+  background:rgba(20,19,16,.18); border:1px solid rgba(255,255,255,.75); border-radius:999px; padding:7px 16px;
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); transition:background .2s ease;
 }
-.cut-hero .ch-photo{
-  position:absolute; inset:0; background:#2b2a26 center/cover no-repeat;
-  transform:scale(1.06); transition:transform 1.6s cubic-bezier(.2,.7,.2,1);
-}
-.cut-hero.opened .ch-photo{ transform:scale(1); }
-.cut-hero canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
-/* 紙の層に影を付けると、切り抜いた穴のふちに影が落ちて、紙が一枚浮いて見える */
-#chPaper{ filter:drop-shadow(0 3px 5px rgba(20,19,16,.45)) drop-shadow(0 1px 1px rgba(20,19,16,.35)); }
-@media (hover:hover) and (pointer:fine){ .cut-hero{ cursor:none; } }
-
-.ch-ui{
-  position:absolute; left:clamp(20px,5vw,64px); bottom:clamp(20px,4vw,40px);
-  display:flex; gap:10px; flex-wrap:wrap; z-index:5;
-}
-.ch-ui button{
-  font:inherit; font-size:.78rem; letter-spacing:.06em; cursor:pointer;
-  background:var(--paper); color:var(--ink); border:1px solid var(--ink);
-  padding:9px 16px; box-shadow:2px 2px 0 var(--ink);
-  transition:transform .15s ease, box-shadow .15s ease;
-}
-.ch-ui button:hover{ transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--ink); }
-.ch-ui button:active{ transform:translate(2px,2px); box-shadow:0 0 0 var(--ink); }
-
-.ch-caption{
-  position:absolute; right:clamp(20px,5vw,64px); bottom:clamp(20px,4vw,40px); z-index:5;
-  background:var(--paper); padding:12px 18px 12px 16px; max-width:min(360px,60vw);
-  box-shadow:3px 3px 0 rgba(20,19,16,.35);
-  opacity:0; transform:translateY(10px) rotate(1.2deg); pointer-events:none;
-  transition:opacity .5s ease, transform .5s cubic-bezier(.2,.8,.2,1);
-  clip-path:polygon(0 4%, 3% 0, 97% 2%, 100% 0, 99% 96%, 100% 100%, 2% 98%, 0 100%);
-}
-.ch-caption .k{ font-size:.62rem; letter-spacing:.16em; color:var(--kami-teal); }
-.ch-caption .t{ font-family:var(--serif); font-size:1.02rem; margin-top:2px; }
-.ch-caption a{ display:inline-block; margin-top:6px; font-size:.76rem; color:var(--kami-deep); border-bottom:1px solid currentColor; pointer-events:auto; }
-.cut-hero.opened .ch-caption{ opacity:1; transform:none; }
-
+.hero-reset:hover{ background:rgba(20,19,16,.35); }
 /* ハサミ(カーソル) */
 #scissors{
   position:absolute; left:0; top:0; width:64px; height:64px; z-index:6;
   pointer-events:none; margin:-32px 0 0 -32px; display:none;
   filter:drop-shadow(2px 3px 2px rgba(0,0,0,.35));
 }
-.cut-hero.has-cursor #scissors{ display:block; }
+.hero.has-cursor #scissors{ display:block; }
+.hero.has-cursor .hero-reset:hover ~ #scissors{ display:none; }
 #scissors .blade{ transform-box:view-box; transform-origin:32px 32px; transition:transform .08s linear; }
-
-/* 切り絵の山並み(スクロールでずれる) */
-.ch-hills{
-  position:absolute; left:0; right:0; bottom:-2px; width:100%; height:24vh; min-height:130px;
-  pointer-events:none; z-index:4;
-}
-.ch-hills path{ filter:drop-shadow(0 -2px 2px rgba(20,19,16,.25)); }
 
 /* ---------- 紙を重ねたような区切り(ピンキングばさみの縁) ---------- */
 #scenery, #archive, #trips, #aquariums, #overseas, .about, footer{ position:relative; }
@@ -102,9 +65,11 @@ footer{ --kr-bg:var(--kami-deep); }
 
 /* ---------- 地図を切り絵に ---------- */
 /* TOPの地図: 背景いっぱいに写真を流し、日本は白い紙で切り抜く */
-.hero{ position:relative; overflow:hidden; padding-bottom:clamp(24px,4vw,48px); }
-.hero > .wrap{ position:relative; z-index:1; }
-.hero-bg{ position:absolute; inset:0; z-index:0; background:var(--kami-deep, #1F5957); }
+.hero{ position:relative; overflow:hidden; height:calc(100vh - 62px); height:calc(100svh - 62px); min-height:480px; padding:0; display:flex; align-items:center; justify-content:center; }
+.hero > .wrap{ position:relative; z-index:2; width:100%; pointer-events:none; }
+.hero svg#japan-map{ height:min(calc(100vh - 140px), 760px); width:auto; max-width:100%; margin:0 auto; }
+@media (max-width:760px){ .hero{ height:calc(100svh - 150px); } .hero svg#japan-map{ height:auto; max-height:calc(100svh - 200px); } }
+.hero-bg{ position:absolute; inset:0; z-index:0; pointer-events:none; background:var(--kami-deep, #1F5957); }
 .hero-bg .hbg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.04); transition:opacity 1.4s ease, transform 7s linear; }
 .hero-bg .hbg.on{ opacity:1; transform:scale(1); }
 .map-frame{ background:transparent; border-color:transparent; padding:0; }
@@ -118,7 +83,7 @@ svg#japan-map .hmark.scene{ --pc:#C8643B; }
 svg#japan-map .hmark .dot{ fill:var(--pc); }
 svg#japan-map .hmark .ring{ fill:none; stroke:var(--pc); stroke-width:1.6; transform-box:fill-box; transform-origin:center; animation:hmpulse 2s ease-out infinite; }
 /* 左上に、いま写っている場所の座標だけを細い字で */
-.hero-ll{ position:absolute; z-index:2; top:clamp(18px,3vw,36px); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
+.hero-ll{ position:absolute; z-index:3; top:clamp(18px,3vw,36px); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
 .hero-ll.on{ opacity:1; }
 @keyframes hmpulse{ from{ transform:scale(.6); opacity:.9; } to{ transform:scale(1.8); opacity:0; } }
 
@@ -130,7 +95,6 @@ svg#japan-map .hmark .ring{ fill:none; stroke:var(--pc); stroke-width:1.6; trans
 
 @media (prefers-reduced-motion: reduce){
   .kr-pop, .kr-pop img{ opacity:1 !important; transform:none !important; clip-path:none !important; transition:none !important; }
-  .cut-hero .ch-photo{ transform:none; transition:none; }
 }
 
 /* ===== 切り絵の丸（トップの地図の点） =====
