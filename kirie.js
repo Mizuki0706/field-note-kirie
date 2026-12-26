@@ -161,12 +161,16 @@
   hero.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pts) hero.classList.remove('has-cursor'); });
   document.getElementById('heroReset').addEventListener('click', () => { shapes.length = 0; pts = null; draw(); });
 
-  // 画面の高さ: ヘッダーの下から画面の下まで。スマホは下に少しだけ次の段をのぞかせ、そこを触ってスクロールできるようにする
+  // 画面の高さ: 画面の一番上から下まで(ヘッダーは写真の上に重ねる)。スマホは下に少しだけ次の段をのぞかせ、そこを触ってスクロールできるようにする
   const header = document.querySelector('header');
   function fit() {
     const hh = header ? header.getBoundingClientRect().height : 62, narrow = innerWidth <= 760;
-    hero.style.setProperty('--hero-h', Math.max(380, Math.round(innerHeight - hh - (narrow ? 56 : 0))) + 'px');
+    document.documentElement.style.setProperty('--hdr-h', Math.round(hh) + 'px');
+    hero.style.setProperty('--hero-h', Math.max(380, Math.round(innerHeight - (narrow ? 56 : 0))) + 'px');
   }
+  // 写真の上にいる間は、ヘッダーを透明にして白い文字にする。写真を過ぎたら、いつもの紙の色に戻す
+  const onHero = () => { const hh = header ? header.offsetHeight : 62; document.body.classList.toggle('over-hero', hero.getBoundingClientRect().bottom > hh + 4); };
+  onHero(); addEventListener('scroll', onHero, { passive: true }); addEventListener('resize', onHero);
   let lastW = innerWidth, lastH = innerHeight;
   fit(); resize();
   window.addEventListener('resize', () => {
