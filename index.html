@@ -6,7 +6,7 @@
 <title>野帳 — Fieldnotes(切り絵版・試作)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#FBFAF6;
@@ -458,6 +458,7 @@
 
 <section class="hero">
   <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
+  <div class="hero-ll" id="heroLL" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="map-stage">
       <div class="map-frame">
@@ -909,18 +910,49 @@
     const svg = document.getElementById('japan-map'), NS = 'http://www.w3.org/2000/svg', bg = document.getElementById('heroBg');
     // この地図の絵はメルカトル図法。経度・緯度を絵の上の位置に直す
     const P = (lat, lon) => [35.9811 * lon - 4558.139, -2070.647 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) + 1861.348];
+    const llFmt = (la, lo) => Math.abs(la).toFixed(4) + '°' + (la >= 0 ? 'N' : 'S') + '　' + Math.abs(lo).toFixed(4) + '°' + (lo >= 0 ? 'E' : 'W');
     const inMap = ([x, y]) => isFinite(x) && x >= 34 && x <= 719 && y >= -23 && y <= 746;
+    // 日本の外形を、ハサミで切ったようにざっくりさせる(細かい凹凸と小さな島を省き、直線でつなぐ)
+    {
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - .5; };
+      const rdp = (pts, eps) => {
+        if (pts.length < 3) return pts;
+        const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
+        let mi = 0, md = 0;
+        for (let k = 1; k < pts.length - 1; k++) { const d = Math.abs(dy * pts[k][0] - dx * pts[k][1] + bx * ay - by * ax) / L; if (d > md) { md = d; mi = k; } }
+        if (md <= eps) return [pts[0], pts[pts.length - 1]];
+        return rdp(pts.slice(0, mi + 1), eps).slice(0, -1).concat(rdp(pts.slice(mi), eps));
+      };
+      svg.querySelectorAll('path.coast').forEach(path => {
+        const tk = path.getAttribute('d').match(/[MCZ]|-?[\d.]+/g) || [];
+        const subs = []; let cur = null, cmd = '', nums = [];
+        const flush = () => { if (cmd === 'M') { cur = [[+nums[0], +nums[1]]]; subs.push(cur); } else if (cmd === 'C') { for (let k = 4; k + 1 < nums.length; k += 6) cur.push([+nums[k], +nums[k + 1]]); } nums = []; };
+        tk.forEach(t => { if (/[MCZ]/.test(t)) { flush(); cmd = t; } else nums.push(t); }); flush();
+        let d = '';
+        subs.forEach(pts => {
+          const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+          if (Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < 9) return;   // 小さな島は切らない
+          // 閉じた形は、いちばん遠い2点で分けてから省く
+          let far = 0, fd = 0; pts.forEach((p, k) => { const q = Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]); if (q > fd) { fd = q; far = k; } });
+          const a = rdp(pts.slice(0, far + 1), 2.6), b = rdp(pts.slice(far).concat([pts[0]]), 2.6);
+          const out = a.slice(0, -1).concat(b.slice(0, -1));
+          if (out.length < 3) return;
+          d += 'M' + out.map(p => (p[0] + rnd() * 1.4).toFixed(1) + ',' + (p[1] + rnd() * 1.4).toFixed(1)).join('L') + 'Z';
+        });
+        path.setAttribute('d', d); path.setAttribute('fill-rule', 'nonzero');   // ざっくりした形が重なっても穴にならないように
+      });
+    }
     const items = [];
     records.forEach(r => { if (!hasLL(r)) return; const w = P(+r.lat, +r.lon); if (!inMap(w)) return;
-      photosOf(r).forEach(src => { const m = mediaInfo(src); if (!m.missing) items.push({ m, w, kind: 'rec', label: r.title || r.place || '' }); }); });
+      photosOf(r).forEach(src => { const m = mediaInfo(src); if (!m.missing) items.push({ m, w, kind: 'rec', ll: llFmt(+r.lat, +r.lon) }); }); });
     scenery.forEach(sc => { if (!hasLL(sc)) return; const w = P(+sc.lat, +sc.lon); if (!inMap(w)) return;
       const m = mediaInfo(sc.src); if (m.missing) return;
-      const to = sc.to && records.find(x => x.id === sc.to), toName = to && (to.title || to.place);
-      items.push({ m, w, kind: 'scene', label: toName ? toName + 'へ向かう途中' : '道中の景色' }); });
+      items.push({ m, w, kind: 'scene', ll: llFmt(+sc.lat, +sc.lon) }); });
     for (let k = items.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [items[k], items[r]] = [items[r], items[k]]; }
     // 点(1つだけ。写真が変わるたびに動く)
     const mk = document.createElementNS(NS, 'g'); mk.setAttribute('class', 'hmark'); mk.style.opacity = 0;
-    mk.innerHTML = '<circle class="ring" r="13"/><circle class="dot" r="6"/><text class="lbl" x="14" y="5"></text>';
+    mk.innerHTML = '<circle class="ring" r="13"/><circle class="dot" r="6"/>';
+    const llBox = document.getElementById('heroLL');
     svg.append(mk);
     let i = -1, cur = null;
     const show = () => {
@@ -934,11 +966,10 @@
         bg.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
         if (el.play) el.play().catch(() => {});
         const old = cur; cur = el; if (old) setTimeout(() => old.remove(), 1600);
-        mk.style.opacity = 0;
+        mk.style.opacity = 0; llBox.classList.remove('on');
         setTimeout(() => {
           mk.setAttribute('class', 'hmark ' + it.kind); mk.setAttribute('transform', `translate(${it.w[0]},${it.w[1]})`);
-          const t = mk.querySelector('.lbl'); t.textContent = it.label;
-          const left = it.w[0] > 560; t.setAttribute('text-anchor', left ? 'end' : 'start'); t.setAttribute('x', left ? -14 : 14);
+          llBox.textContent = it.ll; llBox.classList.add('on');
           mk.style.opacity = 1;
         }, 500);
       };
