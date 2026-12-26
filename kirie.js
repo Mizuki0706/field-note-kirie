@@ -5,7 +5,7 @@
    ===================================================================== */
 (() => {
   /* ---------- TOP: 写真と地図の上を、くるっとなぞって切り抜く ----------
-     囲ったところの中に何かが出てくる(中身は検討中。いまは白い紙)。縁は細い白い線。
+     囲ったところに、登録してある写真が1枚ずつ出てくる(囲うたびに別の写真)。縁は細い白い線。
      右下の reset で切り抜きだけを消す(日本地図はそのまま) */
   const hero = document.getElementById('cutHero');
   const cut = document.getElementById('heroCut');
@@ -15,15 +15,34 @@
   const bladeA = scissors && scissors.querySelector('.blade.a'), bladeB = scissors && scissors.querySelector('.blade.b');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // 囲った中に出す写真(登録してある地点と景色の写真。動画は除く)。並べ替えて、一巡するまで同じ写真は出さない
+  const D = window.FIELDNOTES_PINNED || {};
+  const isImg = p => typeof p === 'string' && p && !/^(idb:|blob:)/.test(p) && !/\.(mp4|mov|webm)(\?|#|$)/i.test(p);
+  const pool = [];
+  (D.records || []).forEach(r => (r.photos && r.photos.length ? r.photos : (r.photo ? [r.photo] : [])).forEach(p => { if (isImg(p)) pool.push(p); }));
+  (D.scenery || []).forEach(sc => { if (isImg(sc.src)) pool.push(sc.src); });
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const imgs = new Map();
+  const getImg = src => { if (!imgs.has(src)) { const im = new Image(); im.decoding = 'async'; im.onload = () => draw(); im.src = src; imgs.set(src, im); } return imgs.get(src); };
+  let poolI = 0;
+  const nextPhoto = () => { if (!pool.length) return null; const src = pool[poolI % pool.length]; poolI++; getImg(pool[poolI % pool.length]); return src; };
+  if (pool.length) getImg(pool[0]);
+
   let W = 0, H = 0, dpr = 1;
   const shapes = [];   // 切り抜いた形(画面の幅・高さに対する割合で持つ。大きさが変わっても描き直せる)
   let pts = null, angle = -Math.PI / 4, snip = 0;
 
-  function fillShape(p, k) {
-    // 中身(仮): うっすら白く明るくするだけ。中身が決まったらここで描く
-    cctx.save(); cctx.globalAlpha = k * .32;
-    cctx.beginPath(); p.forEach((q, i) => i ? cctx.lineTo(q.x, q.y) : cctx.moveTo(q.x, q.y)); cctx.closePath();
-    cctx.fillStyle = '#FBFAF6'; cctx.fill();
+  function fillShape(p, k, src) {
+    // 囲った形いっぱいに写真を出す(形の外枠に合わせて、はみ出す分は切る)
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    p.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+    const w = x1 - x0, h = y1 - y0, im = src && getImg(src);
+    cctx.save(); cctx.globalAlpha = k;
+    cctx.beginPath(); p.forEach((q, i) => i ? cctx.lineTo(q.x, q.y) : cctx.moveTo(q.x, q.y)); cctx.closePath(); cctx.clip();
+    if (im && im.complete && im.naturalWidth) {
+      const sc = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
+      cctx.drawImage(im, x0 + (w - dw) / 2, y0 + (h - dh) / 2, dw, dh);
+    } else { cctx.fillStyle = 'rgba(251,250,246,.3)'; cctx.fillRect(x0, y0, w, h); }
     cctx.restore();
   }
   function edgeShape(p) {
@@ -35,8 +54,8 @@
   const toPx = sh => sh.map(q => ({ x: q.x * W, y: q.y * H }));
   function draw(fade) {
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, cut.width, cut.height); cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    shapes.forEach((sh, i) => fillShape(toPx(sh), i === shapes.length - 1 && fade != null ? fade : 1));
-    shapes.forEach(sh => edgeShape(toPx(sh)));
+    shapes.forEach((sh, i) => fillShape(toPx(sh.pts), i === shapes.length - 1 && fade != null ? fade : 1, sh.src));
+    shapes.forEach(sh => edgeShape(toPx(sh.pts)));
     // なぞっている途中の線
     if (pts && pts.length > 1) {
       cctx.save(); cctx.lineJoin = 'round'; cctx.lineCap = 'round';
@@ -63,7 +82,7 @@
   function finishCut() {
     const p = pts; pts = null;
     if (!p || p.length < 6 || polyArea(p) < 900) { draw(); return; }
-    shapes.push(p.map(q => ({ x: q.x / W, y: q.y / H })));
+    shapes.push({ pts: p.map(q => ({ x: q.x / W, y: q.y / H })), src: nextPhoto() });
     if (reduce) { draw(); return; }
     const t0 = performance.now();
     const step = t => { const k = Math.min(1, (t - t0) / 450); draw(k); if (k < 1) requestAnimationFrame(step); };
