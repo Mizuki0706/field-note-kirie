@@ -97,7 +97,8 @@
   }
   .hero-grid{
     display:grid;
-    grid-template-columns:1fr 1fr;
+    grid-template-columns:minmax(0, 560px);
+    justify-content:center;
     gap:clamp(24px,4vw,48px);
     align-items:center;
   }
@@ -457,13 +458,6 @@
 
 <section class="hero">
   <div class="wrap hero-grid">
-    <div class="hero-text">
-      <div class="eyebrow">MAP-BASED ARCHIVE</div>
-      <h1>歩いた場所の分だけ、<br>記録が増えていく。</h1>
-      <p>目的地へ向かう途中で出会った景色を、地図の上に置いていく個人的な記録帳です。気になる景色を選ぶと、その前に立ち寄った場所と、向かった先の場所が見られます。</p>
-      <div class="scroll-cue"><div class="line"></div><span>Scroll</span></div>
-    </div>
-
     <div class="map-stage">
       <div class="map-frame">
         <svg id="japan-map" viewBox="34 -23 685 769" xmlns="http://www.w3.org/2000/svg">
@@ -509,31 +503,6 @@
             <rect x="34" y="-23" width="685" height="769" fill="url(#kamiPat)" clip-path="url(#clip-main)" opacity=".8"/>
             <rect x="34" y="-23" width="685" height="769" fill="url(#hatch)" clip-path="url(#clip-main)" opacity=".55"/>
             <rect x="34" y="361" width="685" height="385" fill="url(#hatch2)" clip-path="url(#clip-main)" opacity=".4"/>
-          </g>
-          <g class="pin" data-target="entry-morioka" style="animation-delay:3.7s" tabindex="0" aria-label="盛岡">
-            <circle class="ring" cx="520.7" cy="295.8" r="10"/>
-            <circle class="dot" cx="520.7" cy="295.8" r="4"/>
-            <text class="pin-label" x="534.7" y="291.8" text-anchor="start">盛岡</text>
-          </g>
-          <g class="pin" data-target="entry-tono" style="animation-delay:3.85s" tabindex="0" aria-label="遠野">
-            <circle class="ring" cx="534.3" cy="313.1" r="10"/>
-            <circle class="dot" cx="534.3" cy="313.1" r="4"/>
-            <text class="pin-label" x="548.3" y="319.1" text-anchor="start">遠野</text>
-          </g>
-          <g class="pin" data-target="entry-sendai" style="animation-delay:4.0s" tabindex="0" aria-label="仙台">
-            <circle class="ring" cx="510.6" cy="362.1" r="10"/>
-            <circle class="dot" cx="510.6" cy="362.1" r="4"/>
-            <text class="pin-label" x="524.6" y="367.1" text-anchor="start">仙台</text>
-          </g>
-          <g class="pin" data-target="entry-kyoto" style="animation-delay:4.15s" tabindex="0" aria-label="京都">
-            <circle class="ring" cx="326.6" cy="509.7" r="10"/>
-            <circle class="dot" cx="326.6" cy="509.7" r="4"/>
-            <text class="pin-label" x="340.6" y="503.7" text-anchor="start">京都</text>
-          </g>
-          <g class="pin" data-target="entry-osaka" style="animation-delay:4.3s" tabindex="0" aria-label="大阪">
-            <circle class="ring" cx="317.7" cy="522.5" r="10"/>
-            <circle class="dot" cx="317.7" cy="522.5" r="4"/>
-            <text class="pin-label" x="303.7" y="531.5" text-anchor="end">大阪</text>
           </g>
         </svg>
       </div>
@@ -931,8 +900,28 @@
     baseTags.concat(load('fieldnotes.tags.v1')).forEach(x => { if (!x || !x.name) return; if (x.deleted) map.delete(x.name); else map.set(x.name, x.color || PALETTE[0]); });
     tagColor = n => { if (!n) return PALETTE[0]; if (map.has(n)) return map.get(n); let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
     document.querySelectorAll('.entry .tag').forEach(e => { const n = e.textContent.trim(); e.style.setProperty('--pc', n === 'TRIP' ? 'var(--indigo)' : tagColor(n)); });
-    const HERO = { osaka: '設計', kyoto: 'フィールド調査', morioka: '出版物', sendai: '出版物', tono: '出版物' };
-    document.querySelectorAll('.pin[data-target]').forEach(g => { const id = (g.getAttribute('data-target') || '').replace('entry-', ''); if (HERO[id]) g.style.setProperty('--pc', tagColor(HERO[id])); });
+  }
+
+  // 3.9) TOPの日本地図に、いま登録している地点(墨)と景色(朱)を置く
+  {
+    const svg = document.getElementById('japan-map'), NS = 'http://www.w3.org/2000/svg';
+    // この地図の絵はメルカトル図法。経度・緯度を絵の上の位置に直す
+    const P = (lat, lon) => [35.9811 * lon - 4558.139, -2070.647 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) + 1861.348];
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'hpins'); svg.append(g);
+    let n = 0;
+    const add = (lat, lon, cls, label, onClick) => {
+      const [x, y] = P(+lat, +lon); if (!isFinite(x) || x < 34 || x > 719 || y < -23 || y > 746) return;
+      const a = document.createElementNS(NS, 'g'); a.setAttribute('class', 'pin ' + cls); a.setAttribute('tabindex', '0'); a.setAttribute('aria-label', label);
+      a.style.animationDelay = (3.4 + Math.min(n++, 30) * .04) + 's';
+      const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('class', 'ring'); ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 10);
+      const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', 'dot'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', cls === 'scene' ? 5 : 4);
+      const t = document.createElementNS(NS, 'title'); t.textContent = label;
+      a.append(t, ring, c); g.append(a);
+      a.addEventListener('click', onClick);
+      a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
+    };
+    records.forEach(r => add(r.lat, r.lon, 'rec', r.title || r.place || '', () => { location.href = 'map.html#r=' + encodeURIComponent(r.id); }));
+    scenery.forEach((sc, i) => { if (hasLL(sc)) add(sc.lat, sc.lon, 'scene', '道中の景色', () => openLightbox(sceneLB, i)); });
   }
 
   // 4) 地図ページのカードから来たときは、その記録へ移動して強調
