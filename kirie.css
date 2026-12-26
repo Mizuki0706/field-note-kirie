@@ -109,7 +109,7 @@ footer{ --kr-bg:var(--kami-deep); }
 .hero-bg .hbg.on{ opacity:1; transform:scale(1); }
 .map-frame{ background:transparent; border-color:transparent; padding:0; }
 .map-frame::before{ display:none; }
-svg#japan-map{ filter:drop-shadow(2px 3px 0 rgba(20,30,30,.35)); overflow:visible; }
+svg#japan-map{ filter:none; overflow:visible; }   /* 写真を切り抜いた穴のように、厚み(影)はつけない */
 svg#japan-map .coast{ fill:var(--paper); stroke:none; }
 svg#japan-map .hatch-layer{ display:none; }
 /* いま写っている写真の場所 */
@@ -117,7 +117,9 @@ svg#japan-map .hmark{ --pc:var(--ink); transition:opacity .5s ease; pointer-even
 svg#japan-map .hmark.scene{ --pc:#C8643B; }
 svg#japan-map .hmark .dot{ fill:var(--pc); }
 svg#japan-map .hmark .ring{ fill:none; stroke:var(--pc); stroke-width:1.6; transform-box:fill-box; transform-origin:center; animation:hmpulse 2s ease-out infinite; }
-svg#japan-map .hmark .lbl{ font-size:17px; fill:var(--ink); paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
+/* 左上に、いま写っている場所の座標だけを細い字で */
+.hero-ll{ position:absolute; z-index:2; top:clamp(18px,3vw,36px); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
+.hero-ll.on{ opacity:1; }
 @keyframes hmpulse{ from{ transform:scale(.6); opacity:.9; } to{ transform:scale(1.8); opacity:0; } }
 
 /* ---------- スクロールで、紙を貼るように出てくる ---------- */
