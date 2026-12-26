@@ -301,9 +301,18 @@
   #tStops .empty{ font-size:.76rem; color:var(--ink-soft); padding:10px 0; line-height:1.7; }
   #tpEditBox .form-actions{ margin-top:14px; flex-wrap:wrap; }
 
-  .tools{ top:18px; right:18px; display:flex; gap:8px; }
+  .tools{ top:18px; right:18px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  /* 編集のボタンは「＋ 編集」の中にしまっておく */
+  .tools-menu{ display:none; flex-direction:column; align-items:stretch; gap:6px; }
+  .tools.open .tools-menu{ display:flex; }
+  .tools.open{ z-index:30; }
+  .tools.open .tools-tog{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  /* 地点の点は墨一色にして、色は道中の景色(朱)だけに使う */
+  .mpin .dot{ --kc:var(--ink) !important; }
+  .mcl span{ --kc:var(--ink) !important; }
+  .legend .li i:not(.sc){ background:var(--ink) !important; }
   /* 見るだけのモードでは、編集に関するものを出さない */
-  body.viewer .tools, body.viewer #cardActs, body.viewer #tpUserActs, body.viewer #legend .lh button, body.viewer #hint{ display:none !important; }
+  body.viewer .tools, body.viewer #cardActs, body.viewer #tpUserActs, body.viewer #legend .lh button:not(.lt), body.viewer #hint{ display:none !important; }
   .editbadge{ left:50%; bottom:18px; transform:translateX(-50%); background:var(--teal-deep); color:var(--paper); font-size:.72rem; letter-spacing:.04em; padding:6px 8px 6px 14px; display:flex; align-items:center; gap:12px; z-index:40; }
   .editbadge[hidden]{ display:none; }
   .editbadge button{ background:none; border:1px solid rgba(251,250,246,.55); color:var(--paper); font-size:.68rem; padding:1px 10px; }
@@ -350,7 +359,7 @@
   .mpin.prev .ring{ display:block; }
   /* 旅の駅: 藍色の紙の丸（SVG の紙フィルター） */
   .trip .stn .c, .trip.sel .stn .c, .trip:not(.sel) .stn .c{ fill:var(--indigo); stroke:none; filter:url(#kamiCut); }
-  .trip:not(.sel) .stn .c{ opacity:.5; }
+  .trip:not(.sel) .stn .c{ opacity:.3; }   /* 選んでいない旅の駅は控えめに。地点(墨)と景色(朱)を前に出す */
   .spin .sprev{ bottom:18px; }
   .spin .sprev{
     position:absolute; left:0; bottom:14px; width:208px; aspect-ratio:4/3; transform:translateX(-50%);
@@ -478,6 +487,11 @@
   .legend .lh span{ font-size:.6rem; letter-spacing:.2em; color:var(--ink-soft); }
   .legend .lh button{ background:none; border:0; font-size:.68rem; color:var(--teal-deep); border-bottom:1px solid var(--teal-deep); line-height:1.2; padding:0; }
   .legend .lh button:hover{ color:var(--indigo); border-color:var(--indigo); }
+  .legend:not(.open) .li, .legend:not(.open) .lh button:not(.lt){ display:none; }
+  .legend:not(.open){ width:auto; min-width:0; }
+  .legend:not(.open) .lh{ border-bottom:0; }
+  .legend .lh .lt{ background:none; border:0; padding:0; font-size:.6rem; letter-spacing:.2em; color:var(--ink-soft); cursor:pointer; }
+  .legend .lh .lt:hover{ color:var(--ink); }
   .legend .li{
     display:flex; align-items:center; gap:9px; width:100%; background:none; border:0; text-align:left;
     padding:6px 12px; font-size:.76rem; color:var(--ink); transition:background-color .2s ease, opacity .2s ease;
@@ -554,6 +568,7 @@
     letter-spacing:.1em; color:var(--teal-deep);
   }
   .rtitle .ja{ font-size:.8rem; letter-spacing:.12em; color:var(--ink-soft); margin-top:2px; }
+  #rCnt{ display:none; }   /* 件数は出さない */
   .rtitle .cnt{ font-size:.7rem; color:var(--ink-soft); margin-top:6px; display:flex; align-items:center; gap:8px; }
   .rtitle .cnt::before{ content:""; width:22px; height:1px; background:var(--teal); }
   .rtitle.swap{ opacity:0; }
@@ -751,7 +766,7 @@
     .menus{ top:10px; left:10px; right:10px; }
     .ddbtn{ padding:8px 11px; letter-spacing:.1em; gap:8px; }
     .ddbtn .v{ min-width:0; }
-    .tools{ top:auto; bottom:22px; right:auto; left:14px; flex-wrap:wrap; max-width:calc(100% - 110px); }
+    .tools{ top:auto; bottom:22px; right:auto; left:14px; flex-direction:column-reverse; align-items:flex-start; max-width:calc(100% - 110px); }
     .tools .btn{ padding:7px 11px; font-size:.72rem; }
     .tpanel{ top:auto; bottom:8px; left:8px; right:8px; width:auto; max-height:56%; }
     #stage.panel-open .tools, #stage.panel-open .zoom, #stage.panel-open .scale, #stage.panel-open .rtitle{ display:none; }
@@ -838,11 +853,14 @@
   </div>
 
   <!-- tools -->
-  <div class="ui tools">
-    <button class="btn" id="btnAdd" type="button">＋ 地点を登録</button>
-    <button class="btn" id="btnTrip" type="button">＋ 旅を登録</button>
-    <button class="btn" id="btnScene" type="button">＋ 景色を追加</button>
-    <button class="btn" id="btnData" type="button">公開・データ</button>
+  <div class="ui tools" id="tools">
+    <button class="btn tools-tog" id="btnTools" type="button" aria-expanded="false">＋ 編集</button>
+    <div class="tools-menu" id="toolsMenu">
+      <button class="btn" id="btnAdd" type="button">＋ 地点を登録</button>
+      <button class="btn" id="btnTrip" type="button">＋ 旅を登録</button>
+      <button class="btn" id="btnScene" type="button">＋ 景色を追加</button>
+      <button class="btn" id="btnData" type="button">公開・データ</button>
+    </div>
   </div>
 
   <div class="ui legend" id="legend" hidden></div>
@@ -1984,6 +2002,11 @@ $('fPick').addEventListener('click', () => {
     () => formBackdrop.classList.add('open'));
 });
 ['btnAdd', 'btnTrip', 'btnData'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+// 「＋ 編集」を押すと、編集のボタンが開く。どれかを押すか、外を押すと閉じる
+$('btnTools').addEventListener('pointerdown', e => e.stopPropagation());
+$('btnTools').addEventListener('click', () => { const t = $('tools'); t.classList.toggle('open'); $('btnTools').setAttribute('aria-expanded', t.classList.contains('open')); });
+$('toolsMenu').addEventListener('click', e => { if (e.target.closest('button')) { $('tools').classList.remove('open'); $('btnTools').setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#tools')) { $('tools').classList.remove('open'); $('btnTools').setAttribute('aria-expanded', 'false'); } });
 $('hint').addEventListener('pointerdown', e => e.stopPropagation());
 
 function openForm(rec, lat, lon) {
@@ -3032,11 +3055,12 @@ function renderLegend() {
   if (!items.length) { box.hidden = true; return; }
   box.hidden = false; box.innerHTML = '';
   const h = document.createElement('div'); h.className = 'lh';
-  h.innerHTML = '<span>TAG</span>'; const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '色・追加'; eb.addEventListener('click', openTagManager); h.append(eb); box.append(h);
+  const lt = document.createElement('button'); lt.type = 'button'; lt.className = 'lt'; lt.textContent = box.classList.contains('open') ? 'TAG ▴' : 'TAG ▾';
+  lt.addEventListener('click', () => { box.classList.toggle('open'); renderLegend(); }); h.append(lt); const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '色・追加'; eb.addEventListener('click', openTagManager); h.append(eb); box.append(h);
   items.forEach(it => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'li' + (hiddenTags.has(it.name) ? ' off' : '');
     b.title = hiddenTags.has(it.name) ? '押すと、このタグの地点を表示します' : '押すと、このタグの地点を隠します';
-    const dot = document.createElement('i'); dot.style.setProperty('--pc', it.color);
+    const dot = document.createElement('i'); dot.style.setProperty('--pc', it.color); if (it.name === '@scene') dot.className = 'sc';
     const nm = document.createElement('span'); nm.textContent = it.label || it.name || 'タグなし';
     const ct = document.createElement('b'); ct.textContent = it.count != null ? it.count : (counts.get(it.name) || 0);
     b.append(dot, nm, ct);
