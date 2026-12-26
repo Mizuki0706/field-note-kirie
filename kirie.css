@@ -97,7 +97,7 @@ svg#japan-map .hmark.scene{ --pc:#C8643B; }
 svg#japan-map .hmark .dot{ fill:var(--pc); }
 svg#japan-map .hmark .ring{ fill:none; stroke:var(--pc); stroke-width:1.6; transform-box:fill-box; transform-origin:center; animation:hmpulse 2s ease-out infinite; }
 /* 左上に、いま写っている場所の座標だけを細い字で */
-.hero-ll{ position:absolute; z-index:3; top:calc(var(--hdr-h, 75px) + clamp(10px,2vw,24px)); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
+.hero-ll{ position:absolute; z-index:3; bottom:clamp(18px,3vw,36px); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
 .hero-ll.on{ opacity:1; }
 @keyframes hmpulse{ from{ transform:scale(.6); opacity:.9; } to{ transform:scale(1.8); opacity:0; } }
 
