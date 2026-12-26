@@ -54,8 +54,8 @@
   const toPx = sh => sh.map(q => ({ x: q.x * W, y: q.y * H }));
   function draw(fade) {
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, cut.width, cut.height); cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    shapes.forEach((sh, i) => fillShape(toPx(sh.pts), i === shapes.length - 1 && fade != null ? fade : 1, sh.src));
-    shapes.forEach(sh => edgeShape(toPx(sh.pts)));
+    // 新しい形ほど上に重ねる(前の形の線は、上の写真に隠れて交差しない)
+    shapes.forEach((sh, i) => { const k = i === shapes.length - 1 && fade != null ? fade : 1, px = toPx(sh.pts); fillShape(px, k, sh.src); cctx.save(); cctx.globalAlpha = k; edgeShape(px); cctx.restore(); });
     // なぞっている途中の線
     if (pts && pts.length > 1) {
       cctx.save(); cctx.lineJoin = 'round'; cctx.lineCap = 'round';
@@ -78,10 +78,33 @@
     const open = moving || !pts ? 14 * (0.5 + 0.5 * Math.cos(snip)) + 2 : 16;
     bladeA.style.transform = `rotate(${-open}deg)`; bladeB.style.transform = `rotate(${open}deg)`;
   }
+  // 線分どうしの交点(なければ null)
+  function cross(a, b, c, d) {
+    const r = { x: b.x - a.x, y: b.y - a.y }, q = { x: d.x - c.x, y: d.y - c.y }, den = r.x * q.y - r.y * q.x;
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((c.x - a.x) * q.y - (c.y - a.y) * q.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+    return t > 0 && t < 1 && u > 0 && u < 1 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null;
+  }
+  // 新しく引いた線が、それまでの線と交わったら、交わったところで輪を閉じて切り抜く(線がクロスしたまま残らない)
+  function addPoint(p) {
+    const n = pts.length, l = pts[n - 1];
+    for (let i = 0; i < n - 2; i++) {
+      const x = cross(pts[i], pts[i + 1], l, p);
+      if (x) { const loop = [x].concat(pts.slice(i + 1)); pts = loop; finishCut(); return true; }
+    }
+    pts.push(p); return false;
+  }
+  // なぞり終えたとき、始点と終点を結ぶ線が途中の線と交わるなら、交わるところまでで閉じる
+  function untangle(p) {
+    const a = p[p.length - 1], b = p[0];
+    for (let i = 1; i < p.length - 2; i++) { const x = cross(a, b, p[i], p[i + 1]); if (x) return [x].concat(p.slice(i + 1)); }
+    return p;
+  }
   const polyArea = p => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j].x + p[i].x) * (p[j].y - p[i].y); return Math.abs(a / 2); };
   function finishCut() {
-    const p = pts; pts = null;
-    if (!p || p.length < 6 || polyArea(p) < 900) { draw(); return; }
+    let p = pts; pts = null;
+    if (p && p.length >= 6) p = untangle(p);
+    if (!p || p.length < 4 || polyArea(p) < 900) { draw(); return; }
     shapes.push({ pts: p.map(q => ({ x: q.x / W, y: q.y / H })), src: nextPhoto() });
     if (reduce) { draw(); return; }
     const t0 = performance.now();
@@ -103,9 +126,10 @@
     if (pts) {
       const l = pts[pts.length - 1], dx = p.x - l.x, dy = p.y - l.y;
       if (dx * dx + dy * dy > 16) {
-        pts.push(p);
         const a = Math.atan2(dy, dx); let d = a - angle; d = Math.atan2(Math.sin(d), Math.cos(d)); angle += d * .35;
-        draw(); moveScissors(p, true);
+        moveScissors(p, true);
+        if (addPoint(p)) return;
+        draw();
         // 始点に戻ってきたら、そこで切り抜く
         const s = pts[0];
         if (pts.length > 12 && Math.hypot(p.x - s.x, p.y - s.y) < 14) finishCut();
@@ -126,7 +150,8 @@
     if (!pts) return; e.preventDefault();
     const p = tp(e), l = pts[pts.length - 1];
     if ((p.x - l.x) ** 2 + (p.y - l.y) ** 2 > 16) {
-      pts.push(p); draw();
+      if (addPoint(p)) return;
+      draw();
       const s = pts[0];
       if (pts.length > 12 && Math.hypot(p.x - s.x, p.y - s.y) < 14) finishCut();
     }
