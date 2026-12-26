@@ -302,6 +302,8 @@
   .thumbs .thumb, .o-card .thumb{ cursor:zoom-in; }
 
   /* ---------- scenery (along the way): a plain grid of photos and videos ---------- */
+  /* Scene は左右の余白をほかより狭くして、写真を大きく見せる */
+  #scenery .wrap{ max-width:1440px; padding:0 clamp(12px,2.5vw,32px); }
   .scenery-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
   .sc-tile{
     position:relative; display:block; aspect-ratio:1/1; overflow:hidden; padding:0; border:0; cursor:pointer;
@@ -423,14 +425,14 @@
     .section-head p{ text-align:left; }
   }
 </style>
-<link rel="stylesheet" href="kirie.css?v=20261227">
+<link rel="stylesheet" href="kirie.css?v=20261228">
 <script src="pinned-data.js"></script>
 </head>
 <body id="top">
 
 <header>
   <div class="header-inner">
-    <div class="wordmark">野帳<span>FIELDNOTES</span><span class="proto">切り絵版・試作</span></div>
+    <div class="wordmark">野帳<span>FIELDNOTES</span></div>
     <div class="navwrap" id="navwrap">
     <nav id="siteNav">
       <a href="#top" class="current">TOP</a>
@@ -885,7 +887,6 @@
         const idx = shown + k, b = el('button', 'sc-tile'); b.type = 'button';
         b.setAttribute('aria-label', (s.caption || '道中の景色') + (mediaInfo(s.src).type === 'video' ? '(動画)' : ''));
         b.appendChild(mediaNode(s.src, ''));
-        if (mediaInfo(s.src).type === 'video') b.appendChild(el('span', 'vb', '▶'));
         if (hasLL(s)) b.appendChild(el('span', 'll', llText(s)));
         b.addEventListener('click', () => openLightbox(sceneLB, idx));
         b.style.transitionDelay = Math.min(k, 7) * 40 + 'ms';
@@ -1068,7 +1069,7 @@
 })();
 </script>
 
-<script src="kirie.js?v=20261227"></script>
+<script src="kirie.js?v=20261228"></script>
 <script>
 /* メニューの「＝」: 押すと左へ広がり「×」になる。もう一度押す・リンクを押す・外を押す・Esc で閉じる */
 (() => {
