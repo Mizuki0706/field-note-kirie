@@ -64,8 +64,8 @@
     c.fillStyle = '#1F5957';
     c.font = `500 ${Math.round(13 * Math.max(s, .8))}px "Zen Maru Gothic", sans-serif`;
     c.fillText('KIRIE FIELDNOTES  —  切り絵の野帳', x, H * .2);
-    c.fillStyle = '#282722';
-    c.font = `700 ${Math.round(46 * Math.max(s, .62))}px "Zen Maru Gothic", sans-serif`;
+    c.fillStyle = '#4A463E';
+    c.font = `500 ${Math.round(46 * Math.max(s, .62))}px "Zen Maru Gothic", sans-serif`;
     c.fillText('この紙の下に、', x, H * .2 + 64 * Math.max(s, .62));
     c.fillText('旅先の景色があります。', x, H * .2 + 128 * Math.max(s, .62));
     c.fillStyle = '#5C594F';

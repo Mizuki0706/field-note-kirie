@@ -13,6 +13,7 @@
     --paper-deep:#F3F0E8;
     --ink:#282722;
     --ink-soft:#5C594F;
+    --head:#4A463E;   /* 見出しの色。本文の墨より少し薄く、やわらかく */
     --teal:#2C7A78;
     --teal-deep:#1F5957;
     --teal-pale:#BFE0DD;
@@ -45,8 +46,9 @@
 
   h1,h2,h3{
     font-family:var(--serif);
-    font-weight:700;
-    letter-spacing:.01em;
+    font-weight:500;
+    letter-spacing:.02em;
+    color:var(--head);
   }
 
   /* ---------- header ---------- */
@@ -62,7 +64,7 @@
   }
   .wordmark{
     font-family:var(--serif);
-    font-size:1.25rem; font-weight:700;
+    font-size:1.25rem; font-weight:500; color:var(--head);
     letter-spacing:.06em;
     display:flex; align-items:baseline; gap:10px;
   }
