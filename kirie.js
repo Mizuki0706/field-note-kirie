@@ -169,7 +169,7 @@
     hero.style.setProperty('--hero-h', Math.max(380, Math.round(innerHeight - (narrow ? 56 : 0))) + 'px');
   }
   // 写真の上にいる間は、ヘッダーを透明にして白い文字にする。写真を過ぎたら、いつもの紙の色に戻す
-  const onHero = () => { const hh = header ? header.offsetHeight : 62; document.body.classList.toggle('over-hero', hero.getBoundingClientRect().bottom > hh + 4); };
+  const onHero = () => { const hh = header ? header.offsetHeight : 62; document.body.classList.toggle('over-hero', hero.getBoundingClientRect().bottom > hh + 110); };
   onHero(); addEventListener('scroll', onHero, { passive: true }); addEventListener('resize', onHero);
   let lastW = innerWidth, lastH = innerHeight;
   fit(); resize();

@@ -302,8 +302,18 @@
   .thumbs .thumb, .o-card .thumb{ cursor:zoom-in; }
 
   /* ---------- scenery (along the way): a plain grid of photos and videos ---------- */
-  /* Scene は左右の余白をほかより狭くして、写真を大きく見せる */
-  #scenery .wrap{ max-width:1440px; padding:0 clamp(12px,2.5vw,32px); }
+  /* 各段(Scene・Archive・Abroad・About など)の左右の余白を Scene にそろえる */
+  section:not(.hero) > .wrap{ max-width:1440px; padding:0 clamp(12px,2.5vw,32px); }
+  /* ヘッダーの「野帳」と「＝」も同じ左右の端に(「＝」は線の端を合わせる) */
+  .header-inner{ max-width:1440px; margin:0 auto; padding-left:clamp(12px,2.5vw,32px); padding-right:clamp(12px,2.5vw,32px); }
+  .navtog{ margin-right:-7px; }
+  /* Archive などの各記録も、左端を見出しにそろえる(旅の名前は地点名の上に小さく、年は右端に) */
+  .entry{ grid-template-columns:1fr auto; column-gap:28px; row-gap:6px; }
+  .entry > .place{ grid-column:1; }
+  .entry > .place:empty{ display:none; }
+  .entry > div:not(.place):not(.yr){ grid-column:1; }
+  .entry > .yr{ grid-column:2; grid-row:1; }
+  @media (max-width:860px){ .entry > .yr{ grid-column:1; grid-row:auto; } }
   .scenery-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
   .sc-tile{
     position:relative; display:block; aspect-ratio:1/1; overflow:hidden; padding:0; border:0; cursor:pointer;
@@ -425,7 +435,7 @@
     .section-head p{ text-align:left; }
   }
 </style>
-<link rel="stylesheet" href="kirie.css?v=20261228">
+<link rel="stylesheet" href="kirie.css?v=20261231">
 <script src="pinned-data.js"></script>
 </head>
 <body id="top">
@@ -1069,7 +1079,7 @@
 })();
 </script>
 
-<script src="kirie.js?v=20261228"></script>
+<script src="kirie.js?v=20261231"></script>
 <script>
 /* メニューの「＝」: 押すと左へ広がり「×」になる。もう一度押す・リンクを押す・外を押す・Esc で閉じる */
 (() => {
