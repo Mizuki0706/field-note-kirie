@@ -70,13 +70,15 @@
     requestAnimationFrame(step);
   }
 
+  // 指で触ったときは touch で受け取る(スマホのブラウザがスクロールと取りちがえて途中で止めないように)
   hero.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('.hero-reset')) return;
+    if (e.pointerType === 'touch' || e.button !== 0 || e.target.closest('.hero-reset')) return;
     e.preventDefault();   // 写真をドラッグしてしまわないように
     hero.setPointerCapture(e.pointerId);
     pts = [local(e)]; draw();
   });
   hero.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
     const p = local(e);
     if (e.pointerType === 'mouse') hero.classList.add('has-cursor');
     if (pts) {
@@ -93,14 +95,41 @@
     }
     moveScissors(p, false);
   });
-  const end = () => { if (pts) finishCut(); };
+  const end = e => { if (e && e.pointerType === 'touch') return; if (pts) finishCut(); };
   hero.addEventListener('pointerup', end);
   hero.addEventListener('pointercancel', end);
+  const tp = e => local(e.touches[0] || e.changedTouches[0]);
+  hero.addEventListener('touchstart', e => {
+    if (e.target.closest('.hero-reset') || e.touches.length > 1) return;
+    e.preventDefault(); pts = [tp(e)]; draw();
+  }, { passive: false });
+  hero.addEventListener('touchmove', e => {
+    if (!pts) return; e.preventDefault();
+    const p = tp(e), l = pts[pts.length - 1];
+    if ((p.x - l.x) ** 2 + (p.y - l.y) ** 2 > 16) {
+      pts.push(p); draw();
+      const s = pts[0];
+      if (pts.length > 12 && Math.hypot(p.x - s.x, p.y - s.y) < 14) finishCut();
+    }
+  }, { passive: false });
+  hero.addEventListener('touchend', () => { if (pts) finishCut(); });
+  hero.addEventListener('touchcancel', () => { if (pts) finishCut(); });
   hero.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pts) hero.classList.remove('has-cursor'); });
   document.getElementById('heroReset').addEventListener('click', () => { shapes.length = 0; pts = null; draw(); });
 
-  resize();
-  window.addEventListener('resize', () => { W = H = 0; resize(); });
+  // 画面の高さ: ヘッダーの下から画面の下まで。スマホは下に少しだけ次の段をのぞかせ、そこを触ってスクロールできるようにする
+  const header = document.querySelector('header');
+  function fit() {
+    const hh = header ? header.getBoundingClientRect().height : 62, narrow = innerWidth <= 760;
+    hero.style.setProperty('--hero-h', Math.max(380, Math.round(innerHeight - hh - (narrow ? 56 : 0))) + 'px');
+  }
+  let lastW = innerWidth, lastH = innerHeight;
+  fit(); resize();
+  window.addEventListener('resize', () => {
+    // スマホでスクロールするとツールバーが出入りして高さが少し変わる。幅が変わったときと、高さが大きく変わったときだけ合わせ直す
+    if (innerWidth !== lastW || Math.abs(innerHeight - lastH) > 160) { lastW = innerWidth; lastH = innerHeight; fit(); }
+    W = H = 0; resize();
+  });
   moveScissors({ x: -100, y: -100 }, false);
 })();
 
