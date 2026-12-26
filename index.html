@@ -457,6 +457,7 @@
 </section>
 
 <section class="hero">
+  <div class="hero-bg" id="heroBg" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="map-stage">
       <div class="map-frame">
@@ -902,26 +903,53 @@
     document.querySelectorAll('.entry .tag').forEach(e => { const n = e.textContent.trim(); e.style.setProperty('--pc', n === 'TRIP' ? 'var(--indigo)' : tagColor(n)); });
   }
 
-  // 3.9) TOPの日本地図に、いま登録している地点(墨)と景色(朱)を置く
+  // 3.9) TOPの日本地図: 背景いっぱいに地点・景色の写真を順に流し、日本は白い紙で切り抜く。
+  //      いま写っている写真の場所を、白い地図の上に点で示す(地点=墨、景色=朱)
   {
-    const svg = document.getElementById('japan-map'), NS = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('japan-map'), NS = 'http://www.w3.org/2000/svg', bg = document.getElementById('heroBg');
     // この地図の絵はメルカトル図法。経度・緯度を絵の上の位置に直す
     const P = (lat, lon) => [35.9811 * lon - 4558.139, -2070.647 * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) + 1861.348];
-    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'hpins'); svg.append(g);
-    let n = 0;
-    const add = (lat, lon, cls, label, onClick) => {
-      const [x, y] = P(+lat, +lon); if (!isFinite(x) || x < 34 || x > 719 || y < -23 || y > 746) return;
-      const a = document.createElementNS(NS, 'g'); a.setAttribute('class', 'pin ' + cls); a.setAttribute('tabindex', '0'); a.setAttribute('aria-label', label);
-      a.style.animationDelay = (3.4 + Math.min(n++, 30) * .04) + 's';
-      const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('class', 'ring'); ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 10);
-      const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', 'dot'); c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', cls === 'scene' ? 5 : 4);
-      const t = document.createElementNS(NS, 'title'); t.textContent = label;
-      a.append(t, ring, c); g.append(a);
-      a.addEventListener('click', onClick);
-      a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } });
+    const inMap = ([x, y]) => isFinite(x) && x >= 34 && x <= 719 && y >= -23 && y <= 746;
+    const items = [];
+    records.forEach(r => { if (!hasLL(r)) return; const w = P(+r.lat, +r.lon); if (!inMap(w)) return;
+      photosOf(r).forEach(src => { const m = mediaInfo(src); if (!m.missing) items.push({ m, w, kind: 'rec', label: r.title || r.place || '' }); }); });
+    scenery.forEach(sc => { if (!hasLL(sc)) return; const w = P(+sc.lat, +sc.lon); if (!inMap(w)) return;
+      const m = mediaInfo(sc.src); if (m.missing) return;
+      const to = sc.to && records.find(x => x.id === sc.to), toName = to && (to.title || to.place);
+      items.push({ m, w, kind: 'scene', label: toName ? toName + 'へ向かう途中' : '道中の景色' }); });
+    for (let k = items.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [items[k], items[r]] = [items[r], items[k]]; }
+    // 点(1つだけ。写真が変わるたびに動く)
+    const mk = document.createElementNS(NS, 'g'); mk.setAttribute('class', 'hmark'); mk.style.opacity = 0;
+    mk.innerHTML = '<circle class="ring" r="13"/><circle class="dot" r="6"/><text class="lbl" x="14" y="5"></text>';
+    svg.append(mk);
+    let i = -1, cur = null;
+    const show = () => {
+      if (!items.length) return;
+      i = (i + 1) % items.length; const it = items[i];
+      const el = document.createElement(it.m.type === 'video' ? 'video' : 'img');
+      if (it.m.type === 'video') { el.muted = true; el.loop = true; el.playsInline = true; el.autoplay = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.disablePictureInPicture = true; }
+      else { el.alt = ''; el.decoding = 'async'; }
+      el.className = 'hbg';
+      const ready = () => {
+        bg.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+        if (el.play) el.play().catch(() => {});
+        const old = cur; cur = el; if (old) setTimeout(() => old.remove(), 1600);
+        mk.style.opacity = 0;
+        setTimeout(() => {
+          mk.setAttribute('class', 'hmark ' + it.kind); mk.setAttribute('transform', `translate(${it.w[0]},${it.w[1]})`);
+          const t = mk.querySelector('.lbl'); t.textContent = it.label;
+          const left = it.w[0] > 560; t.setAttribute('text-anchor', left ? 'end' : 'start'); t.setAttribute('x', left ? -14 : 14);
+          mk.style.opacity = 1;
+        }, 500);
+      };
+      let done = false; const go = () => { if (!done) { done = true; ready(); } };
+      if (it.m.type === 'video') { el.addEventListener('loadeddata', go, { once: true }); } else { el.addEventListener('load', go, { once: true }); }
+      el.addEventListener('error', () => { done = true; setTimeout(show, 100); }, { once: true });
+      el.src = it.m.url;
     };
-    records.forEach(r => add(r.lat, r.lon, 'rec', r.title || r.place || '', () => { location.href = 'map.html#r=' + encodeURIComponent(r.id); }));
-    scenery.forEach((sc, i) => { if (hasLL(sc)) add(sc.lat, sc.lon, 'scene', '道中の景色', () => openLightbox(sceneLB, i)); });
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    show();
+    if (!reduce && items.length > 1) setInterval(() => { if (!document.hidden) show(); }, 6000);
   }
 
   // 4) 地図ページのカードから来たときは、その記録へ移動して強調

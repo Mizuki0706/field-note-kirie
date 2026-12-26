@@ -101,14 +101,24 @@ footer{ background:var(--kami-deep); color:var(--kami-pale); border:0; }
 footer{ --kr-bg:var(--kami-deep); }
 
 /* ---------- 地図を切り絵に ---------- */
-/* TOPの地図は、海を白い紙・日本を色紙にする(地図ページと色を逆にしている) */
-.map-frame{ background:var(--paper); border-color:transparent; }
+/* TOPの地図: 背景いっぱいに写真を流し、日本は白い紙で切り抜く */
+.hero{ position:relative; overflow:hidden; padding-bottom:clamp(24px,4vw,48px); }
+.hero > .wrap{ position:relative; z-index:1; }
+.hero-bg{ position:absolute; inset:0; z-index:0; background:var(--kami-deep, #1F5957); }
+.hero-bg .hbg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.04); transition:opacity 1.4s ease, transform 7s linear; }
+.hero-bg .hbg.on{ opacity:1; transform:scale(1); }
+.map-frame{ background:transparent; border-color:transparent; padding:0; }
 .map-frame::before{ display:none; }
-svg#japan-map{ filter:drop-shadow(2px 3px 0 rgba(31,89,87,.35)); }
-svg#japan-map .coast{ fill:var(--kami-pale); stroke-width:1.2; }
-/* 点: 地点は墨、景色は朱。地図ページとそろえる */
-svg#japan-map .pin.rec{ --pc:var(--ink); }
-svg#japan-map .pin.scene{ --pc:#C8643B; }
+svg#japan-map{ filter:drop-shadow(2px 3px 0 rgba(20,30,30,.35)); overflow:visible; }
+svg#japan-map .coast{ fill:var(--paper); stroke:none; }
+svg#japan-map .hatch-layer{ display:none; }
+/* いま写っている写真の場所 */
+svg#japan-map .hmark{ --pc:var(--ink); transition:opacity .5s ease; pointer-events:none; }
+svg#japan-map .hmark.scene{ --pc:#C8643B; }
+svg#japan-map .hmark .dot{ fill:var(--pc); }
+svg#japan-map .hmark .ring{ fill:none; stroke:var(--pc); stroke-width:1.6; transform-box:fill-box; transform-origin:center; animation:hmpulse 2s ease-out infinite; }
+svg#japan-map .hmark .lbl{ font-size:17px; fill:var(--ink); paint-order:stroke; stroke:var(--paper); stroke-width:4px; }
+@keyframes hmpulse{ from{ transform:scale(.6); opacity:.9; } to{ transform:scale(1.8); opacity:0; } }
 
 /* ---------- スクロールで、紙を貼るように出てくる ---------- */
 .kr-pop{ opacity:0; transform:translateY(18px) rotate(var(--kr-rot, -.8deg)); transition:opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
