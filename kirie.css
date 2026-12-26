@@ -18,6 +18,18 @@
   padding:2px 8px; border-radius:2px; margin-left:4px;
 }
 
+/* ---------- 一番上の白い帯をなくし、写真を画面の上端まで。ヘッダーは写真の上に重ねる ---------- */
+header{ position:fixed; left:0; right:0; top:0; transition:background-color .35s ease, border-color .35s ease, backdrop-filter .35s ease; }
+section[id]{ scroll-margin-top:var(--hdr-h, 75px); }
+body.over-hero header{ background:transparent; border-bottom-color:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
+body.over-hero header .wordmark, body.over-hero header .wordmark span:not(.proto){ color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); transition:color .35s ease; }
+body.over-hero .navtog span{ background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.35); }
+body.over-hero nav{ background:transparent; }
+body.over-hero nav a, body.over-hero nav a.current{ color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.4); }
+body.over-hero nav a::after{ background:#fff; }
+/* スマホでメニューを広げたときは、ロゴを隠して文字が重ならないように */
+@media (max-width:720px){ header .wordmark{ transition:opacity .25s ease; } header:has(.navwrap.open) .wordmark{ opacity:0; } }
+
 /* ---------- ハサミで切り抜く(TOPの写真と地図の上) ---------- */
 .hero{ touch-action:none; user-select:none; -webkit-user-select:none; }
 @media (hover:hover) and (pointer:fine){ .hero{ cursor:none; } }
@@ -85,7 +97,7 @@ svg#japan-map .hmark.scene{ --pc:#C8643B; }
 svg#japan-map .hmark .dot{ fill:var(--pc); }
 svg#japan-map .hmark .ring{ fill:none; stroke:var(--pc); stroke-width:1.6; transform-box:fill-box; transform-origin:center; animation:hmpulse 2s ease-out infinite; }
 /* 左上に、いま写っている場所の座標だけを細い字で */
-.hero-ll{ position:absolute; z-index:3; top:clamp(18px,3vw,36px); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
+.hero-ll{ position:absolute; z-index:3; top:calc(var(--hdr-h, 75px) + clamp(10px,2vw,24px)); left:clamp(20px,4vw,56px); font-weight:300; font-size:clamp(1.05rem,2vw,1.6rem); letter-spacing:.06em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; opacity:0; transition:opacity .5s ease; pointer-events:none; }
 .hero-ll.on{ opacity:1; }
 @keyframes hmpulse{ from{ transform:scale(.6); opacity:.9; } to{ transform:scale(1.8); opacity:0; } }
 
