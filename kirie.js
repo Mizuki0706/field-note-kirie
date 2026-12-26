@@ -62,14 +62,14 @@
     const s = Math.min(W / 1200, H / 760, 1.2);
     const x = Math.max(28, W * .07);
     c.fillStyle = '#1F5957';
-    c.font = `500 ${Math.round(13 * Math.max(s, .8))}px "Zen Kaku Gothic New", sans-serif`;
+    c.font = `500 ${Math.round(13 * Math.max(s, .8))}px "Zen Maru Gothic", sans-serif`;
     c.fillText('KIRIE FIELDNOTES  —  切り絵の野帳', x, H * .2);
     c.fillStyle = '#282722';
-    c.font = `500 ${Math.round(46 * Math.max(s, .62))}px "Shippori Mincho", serif`;
+    c.font = `700 ${Math.round(46 * Math.max(s, .62))}px "Zen Maru Gothic", sans-serif`;
     c.fillText('この紙の下に、', x, H * .2 + 64 * Math.max(s, .62));
     c.fillText('旅先の景色があります。', x, H * .2 + 128 * Math.max(s, .62));
     c.fillStyle = '#5C594F';
-    c.font = `400 ${Math.round(15 * Math.max(s, .8))}px "Zen Kaku Gothic New", sans-serif`;
+    c.font = `400 ${Math.round(15 * Math.max(s, .8))}px "Zen Maru Gothic", sans-serif`;
     const y0 = H * .2 + 128 * Math.max(s, .62) + 52;
     c.fillText('ドラッグして、ハサミで紙を切り抜いてください。', x, y0);
     c.fillText('ぐるっと囲むと、その下に旅先の景色が見えてきます。', x, y0 + 26);
@@ -78,7 +78,7 @@
     c.save(); c.setLineDash([7, 7]); c.strokeStyle = 'rgba(31,89,87,.55)'; c.lineWidth = 1.4;
     c.beginPath(); c.ellipse(cx, cy, r * 1.25, r, -.12, 0, Math.PI * 2); c.stroke(); c.restore();
     c.save(); c.translate(cx + r * 1.25 + 6, cy - 10); c.rotate(-.12);
-    c.fillStyle = 'rgba(31,89,87,.8)'; c.font = `400 ${Math.round(12 * Math.max(s, .85))}px "Zen Kaku Gothic New", sans-serif`;
+    c.fillStyle = 'rgba(31,89,87,.8)'; c.font = `400 ${Math.round(12 * Math.max(s, .85))}px "Zen Maru Gothic", sans-serif`;
     c.fillText('✂ きりとり線', 0, 0); c.restore();
   }
   function resetPaper() {
