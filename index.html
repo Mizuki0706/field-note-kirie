@@ -987,6 +987,15 @@
     if (!reduce && items.length > 1) setInterval(() => { if (!document.hidden) show(); }, 6000);
   }
 
+  // 3.95) 再読み込みしたときは、前に開いていた場所(#Abroad など)ではなく、いつも一番上から見せる
+  const isReload = (() => { try { const n = performance.getEntriesByType('navigation')[0]; return n ? n.type === 'reload' : performance.navigation.type === 1; } catch (e) { return false; } })();
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (isReload) {
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    const top = () => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, 0); document.documentElement.style.scrollBehavior = ''; };
+    top(); addEventListener('load', top, { once: true });
+  }
+
   // 4) 地図ページのカードから来たときは、その記録へ移動して強調
   const h = decodeURIComponent(location.hash.slice(1));
   const target = h && document.getElementById(h);
@@ -1066,7 +1075,15 @@
   const w = document.getElementById('navwrap'), b = document.getElementById('navtog'); if (!w || !b) return;
   const set = o => { w.classList.toggle('open', o); b.setAttribute('aria-expanded', o); b.setAttribute('aria-label', o ? 'メニューを閉じる' : 'メニューを開く'); };
   b.addEventListener('click', e => { e.stopPropagation(); set(!w.classList.contains('open')); });
-  w.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => set(false)));
+  w.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => {
+    set(false);
+    // このページの中への移動は、URL に #… を残さずにスクロールだけする(再読み込みで飛ばされないように)
+    const href = a.getAttribute('href') || '';
+    if (href[0] !== '#') return;
+    e.preventDefault();
+    const t = href === '#top' ? null : document.getElementById(href.slice(1));
+    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else scrollTo({ top: 0, behavior: 'smooth' });
+  }));
   document.addEventListener('click', e => { if (!w.contains(e.target)) set(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
 })();
