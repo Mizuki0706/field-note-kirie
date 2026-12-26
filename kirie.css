@@ -101,10 +101,14 @@ footer{ background:var(--kami-deep); color:var(--kami-pale); border:0; }
 footer{ --kr-bg:var(--kami-deep); }
 
 /* ---------- 地図を切り絵に ---------- */
-.map-frame{ background:url(img/kami.png) 0 0/256px 256px, var(--kami-pale); border-color:transparent; }   /* 海も色紙のむらに */
-.map-frame::before{ border-color:rgba(255,255,255,.6); }
+/* TOPの地図は、海を白い紙・日本を色紙にする(地図ページと色を逆にしている) */
+.map-frame{ background:var(--paper); border-color:transparent; }
+.map-frame::before{ display:none; }
 svg#japan-map{ filter:drop-shadow(2px 3px 0 rgba(31,89,87,.35)); }
-svg#japan-map .coast{ fill:var(--paper); stroke-width:1.2; }
+svg#japan-map .coast{ fill:var(--kami-pale); stroke-width:1.2; }
+/* 点: 地点は墨、景色は朱。地図ページとそろえる */
+svg#japan-map .pin.rec{ --pc:var(--ink); }
+svg#japan-map .pin.scene{ --pc:#C8643B; }
 
 /* ---------- スクロールで、紙を貼るように出てくる ---------- */
 .kr-pop{ opacity:0; transform:translateY(18px) rotate(var(--kr-rot, -.8deg)); transition:opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
