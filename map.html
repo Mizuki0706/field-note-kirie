@@ -396,6 +396,9 @@
   #sceneLinks path{ fill:none; stroke:#C8643B; stroke-width:2.4; stroke-dasharray:6 4; stroke-linecap:butt;   /* 切り絵版: 紙のミシン目のような破線 */ opacity:.9; transition:opacity .25s ease, stroke-width .25s ease; }
   #sceneLinks.dim path{ opacity:.25; }
   #sceneLinks path.on{ opacity:1; stroke-width:3.4; }
+  /* 前後の地点がわからない景色: 点を通り過ぎる短い破線だけを引く(はしは、ふっと消える) */
+  #sceneLinks path.pass{ stroke-width:2; opacity:.85; }
+  #sceneLinks path.pass.on{ stroke-width:2.8; opacity:1; }
 
   /* ---------- 景色の小さな写真の四角（点の代わり） ---------- */
   .spin .sd.th{ left:0; top:0; width:auto; height:auto; border-radius:0; transform:translate(-50%,-50%); transition:transform .25s ease, box-shadow .25s ease; }
@@ -2241,7 +2244,7 @@ function buildPublish() {
   };
   const records = pinnedRecords().concat(userRecords).map(r => clean(r, 'pin'));
   const trips = pinnedTrips().concat(userTrips).map(x => clean(x, 'trip'));
-  const scenery = sceneryItems().map(x => { const o = { id: x.id, src: exportMedia(x.src, 'scene-' + safe(x.id), files), caption: x.caption || '', ts: x.ts || 0 }; if (hasLL(x)) { o.lat = x.lat; o.lon = x.lon; } if (x.from && findRec(x.from)) o.from = x.from; if (x.to && findRec(x.to)) o.to = x.to; if (x.thumb && !/^(blob|data|idb):/.test(x.thumb)) o.thumb = x.thumb; if (x.cutText) o.cutText = x.cutText; return o; }).filter(x => x.src);
+  const scenery = sceneryItems().map(x => { const o = { id: x.id, src: exportMedia(x.src, 'scene-' + safe(x.id), files), caption: x.caption || '', ts: x.ts || 0 }; if (hasLL(x)) { o.lat = x.lat; o.lon = x.lon; } if (x.from && findRec(x.from)) o.from = x.from; if (x.to && findRec(x.to)) o.to = x.to; if (x.thumb && !/^(blob|data|idb):/.test(x.thumb)) o.thumb = x.thumb; if (x.cutText) o.cutText = x.cutText; if (x.heading != null && x.heading !== '') o.heading = x.heading; return o; }).filter(x => x.src);
   const js = '// Fieldnotes 公開用データ(地図ページの「公開・データ」から書き出したものです)\n// map.html と同じ場所に置くと、公開したページにも地点・旅・景色が表示されます。\nwindow.FIELDNOTES_PINNED = ' + JSON.stringify({ tags: tagList(), records, trips, scenery }, null, 2) + ';\n';
   return { js, files, records, trips, scenery };
 }
@@ -2722,7 +2725,7 @@ const LS_SCENE = 'fieldnotes.scenery.v1';
 const PINNED_SCENERY = [];
 let sceneLocal = [];
 try { sceneLocal = JSON.parse(localStorage.getItem(LS_SCENE) || '[]'); if (!Array.isArray(sceneLocal)) sceneLocal = []; } catch (e) { sceneLocal = []; lsOK = false; }
-((window.FIELDNOTES_PINNED || {}).scenery || []).forEach(p => { if (!p.cutText) return; const u = sceneLocal.find(x => x.id === p.id); if (u && !u.cutText) u.cutText = p.cutText; });
+((window.FIELDNOTES_PINNED || {}).scenery || []).forEach(p => { const u = sceneLocal.find(x => x.id === p.id); if (!u) return; if (p.cutText && !u.cutText) u.cutText = p.cutText; if (p.heading != null && u.heading == null) u.heading = p.heading; });
 const ensureSceneLocal = () => { if (!Array.isArray(sceneLocal)) sceneLocal = []; };
 const recLabel = r => recName(r) + (recSeries(r) ? ' — ' + recSeries(r) : '');
 function fillRecSelect(sel, value) {
@@ -2747,7 +2750,7 @@ function sceneryItems() {
 }
 function sceneEdit(id) {                       // 公開済みの景色は、手元にコピーを作ってから変更する
   let x = sceneLocal.find(s => s.id === id);
-  if (!x) { const p = pinnedScenery().find(s => s.id === id); if (!p) return null; x = { id: p.id, src: p.src, caption: p.caption || '', ts: p.ts || 0 }; if (hasLL(p)) { x.lat = p.lat; x.lon = p.lon; } if (p.from) x.from = p.from; if (p.to) x.to = p.to; if (p.thumb) x.thumb = p.thumb; if (p.cutText) x.cutText = p.cutText; sceneLocal.push(x); }
+  if (!x) { const p = pinnedScenery().find(s => s.id === id); if (!p) return null; x = { id: p.id, src: p.src, caption: p.caption || '', ts: p.ts || 0 }; if (hasLL(p)) { x.lat = p.lat; x.lon = p.lon; } if (p.from) x.from = p.from; if (p.to) x.to = p.to; if (p.thumb) x.thumb = p.thumb; if (p.cutText) x.cutText = p.cutText; if (p.heading != null) x.heading = p.heading; sceneLocal.push(x); }
   return x;
 }
 const sceneBackdrop = $('sceneBackdrop');
@@ -2927,6 +2930,20 @@ function renderSceneMarkers() {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       sceneLinkSvg.append(path); sceneLinks.push({ path, s: i, rid: it[key], key, bend });
     });
+    if (!it.from && !it.to) {
+      // 前後の地点がわからない景色は、どこから来てどこへ行くかは描かず、点を通り過ぎた短い破線だけを引く
+      // 向きは heading(北を0として時計回りの度。わかるときだけ)、なければ景色ごとに決まった向き
+      const NS = 'http://www.w3.org/2000/svg', gid = 'pass-' + i;
+      const g = document.createElementNS(NS, 'linearGradient'); g.id = gid; g.setAttribute('gradientUnits', 'userSpaceOnUse');
+      [[0, 0], [.3, 1], [.7, 1], [1, 0]].forEach(([o, a]) => { const st = document.createElementNS(NS, 'stop'); st.setAttribute('offset', o); st.setAttribute('stop-color', '#C8643B'); st.setAttribute('stop-opacity', a); g.append(st); });
+      let defs = sceneLinkSvg.querySelector('defs'); if (!defs) { defs = document.createElementNS(NS, 'defs'); sceneLinkSvg.prepend(defs); }
+      defs.append(g);
+      const path = document.createElementNS(NS, 'path'); path.setAttribute('class', 'pass'); path.setAttribute('stroke', 'url(#' + gid + ')');
+      let h = 0; for (const ch of String(it.id || i)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const deg = isFinite(+it.heading) && it.heading !== '' && it.heading != null ? +it.heading : 20 + h % 140;   // 決まっていないときは、横向きに近い向き
+      const bend = (h >> 8) % 2 ? 1 : -1;
+      sceneLinkSvg.append(path); sceneLinks.push({ path, s: i, key: 'pass', deg, bend, grad: g });
+    }
   });
   renderLegend(); requestRender();
 }
@@ -2939,6 +2956,17 @@ function lightLinks(i) {
 function updateSceneLinks() {
   const { k, tx, ty } = view, off = hiddenTags.has('@scene');
   sceneLinks.forEach(l => {
+    if (l.key === 'pass') {
+      const m = sceneMarks[l.s];
+      if (off || !m) { l.path.style.display = 'none'; return; }
+      const p = [m.w[0] * k + tx, m.w[1] * k + ty], t = l.deg * Math.PI / 180, d = [Math.sin(t), -Math.cos(t)], n = [-d[1], d[0]];
+      const L = Math.max(70, Math.min(150, 60 + 30 * k));   // 拡大すると少しだけ長くなる
+      const a = [p[0] - d[0] * L / 2, p[1] - d[1] * L / 2], b = [p[0] + d[0] * L / 2, p[1] + d[1] * L / 2], c = [p[0] + n[0] * l.bend * L * .12, p[1] + n[1] * l.bend * L * .12];
+      l.path.style.display = '';
+      l.path.setAttribute('d', 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'Q' + c[0].toFixed(1) + ' ' + c[1].toFixed(1) + ' ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1));
+      l.grad.setAttribute('x1', a[0].toFixed(1)); l.grad.setAttribute('y1', a[1].toFixed(1)); l.grad.setAttribute('x2', b[0].toFixed(1)); l.grad.setAttribute('y2', b[1].toFixed(1));
+      return;
+    }
     const r = findRec(l.rid), m = sceneMarks[l.s];
     if (off || !r || !r._w || !m) { l.path.style.display = 'none'; return; }
     let a = [r._w[0] * k + tx, r._w[1] * k + ty], b = [m.w[0] * k + tx, m.w[1] * k + ty];
