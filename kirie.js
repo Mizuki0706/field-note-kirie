@@ -88,10 +88,41 @@
     cctx.restore();
   }
   const toPx = sh => sh.map(q => ({ x: q.x * W, y: q.y * H }));
-  function draw(fade) {
+  // 切り抜いてから LIFE ミリ秒たつと、紙がはがれて下へ落ちていく(PEEL ミリ秒)
+  const FADE = 450, LIFE = 8000, PEEL = 1600;
+  const ease = (a, b, k) => Math.max(0, Math.min(1, (k - a) / (b - a)));
+  function drawShape(sh, now) {
+    const px = toPx(sh.pts), age = now - sh.born;
+    let alpha = Math.min(1, age / FADE), lift = 0, fall = 0;
+    const pk = (age - LIFE) / PEEL;   // 0〜1: はがれていく途中
+    if (pk > 0) {
+      if (reduce) alpha = Math.max(0, 1 - pk);
+      else { lift = ease(0, .3, pk); fall = ease(.15, 1, pk); alpha = 1 - ease(.7, 1, pk); }
+    }
+    if (alpha <= 0) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    px.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+    cctx.save(); cctx.globalAlpha = alpha;
+    if (lift > 0) {
+      // 上の端から持ち上がる(下の端を軸に少し縮んで傾く) → 重さで加速しながら落ちる
+      const cx = (x0 + x1) / 2, dir = sh.t < .5 ? -1 : 1, f = fall * fall;
+      cctx.translate(cx + dir * f * 60, y1 + f * (H - y0 + 80));
+      cctx.rotate(dir * (lift * .06 + f * .5));
+      cctx.transform(1, 0, dir * lift * .12, 1 - lift * .1, 0, 0);
+      cctx.translate(-cx, -y1);
+      // 紙が浮いた分の影
+      cctx.save(); cctx.shadowColor = `rgba(0,0,0,${.35 * lift})`; cctx.shadowBlur = 24 * lift; cctx.shadowOffsetY = 14 * lift;
+      cctx.fillStyle = '#fff'; cctx.beginPath(); px.forEach((q, i) => i ? cctx.lineTo(q.x, q.y) : cctx.moveTo(q.x, q.y)); cctx.closePath(); cctx.fill(); cctx.restore();
+    }
+    fillShape(px, 1, sh.src); edgeShape(px); labelShape(px, labels.get(sh.src), sh.t);
+    cctx.restore();
+  }
+  function draw() {
+    const now = performance.now();
+    for (let i = shapes.length - 1; i >= 0; i--) if (now - shapes[i].born > LIFE + PEEL) shapes.splice(i, 1);
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, cut.width, cut.height); cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 新しい形ほど上に重ねる(前の形の線は、上の写真に隠れて交差しない)
-    shapes.forEach((sh, i) => { const k = i === shapes.length - 1 && fade != null ? fade : 1, px = toPx(sh.pts); fillShape(px, k, sh.src); cctx.save(); cctx.globalAlpha = k; edgeShape(px); labelShape(px, labels.get(sh.src), sh.t); cctx.restore(); });
+    shapes.forEach(sh => drawShape(sh, now));
     // なぞっている途中の線
     if (pts && pts.length > 1) {
       cctx.save(); cctx.lineJoin = 'round'; cctx.lineCap = 'round';
@@ -99,6 +130,17 @@
       cctx.beginPath(); pts.forEach((q, i) => i ? cctx.lineTo(q.x, q.y) : cctx.moveTo(q.x, q.y)); cctx.stroke();
       cctx.restore();
     }
+    schedule(now);
+  }
+  // 動いている形(現れる途中・はがれる途中)があるあいだだけ描き続け、ないときは次にはがれ始める時まで待つ
+  let raf = 0, timer = 0;
+  function schedule(now) {
+    if (raf || !shapes.length) return;
+    clearTimeout(timer);
+    const moving = shapes.some(sh => { const a = now - sh.born; return a < FADE || a > LIFE; });
+    if (moving) { raf = requestAnimationFrame(() => { raf = 0; draw(); }); return; }
+    const next = Math.min(...shapes.map(sh => sh.born + LIFE - now));
+    timer = setTimeout(draw, Math.max(16, next));
   }
   function resize() {
     const r = hero.getBoundingClientRect();
@@ -141,11 +183,9 @@
     let p = pts; pts = null;
     if (p && p.length >= 6) p = untangle(p);
     if (!p || p.length < 4 || polyArea(p) < 900) { draw(); return; }
-    shapes.push({ pts: p.map(q => ({ x: q.x / W, y: q.y / H })), src: nextPhoto(), t: Math.random() });   // t: ひとことを出す縁の位置
-    if (reduce) { draw(); return; }
-    const t0 = performance.now();
-    const step = t => { const k = Math.min(1, (t - t0) / 450); draw(k); if (k < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
+    // t: ひとことを出す縁の位置(はがれて落ちる向きにも使う) / born: 切り抜いた時刻
+    shapes.push({ pts: p.map(q => ({ x: q.x / W, y: q.y / H })), src: nextPhoto(), t: Math.random(), born: performance.now() - (reduce ? FADE : 0) });
+    draw();
   }
 
   // 指で触ったときは touch で受け取る(スマホのブラウザがスクロールと取りちがえて途中で止めないように)
