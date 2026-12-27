@@ -47,7 +47,7 @@ body.over-hero nav a::after{ background:#fff; }
 #scissors{
   position:absolute; left:0; top:0; width:64px; height:64px; z-index:6;
   pointer-events:none; margin:-32px 0 0 -32px; display:none;
-  filter:drop-shadow(2px 3px 2px rgba(0,0,0,.35));
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));
 }
 .hero.has-cursor #scissors{ display:block; }
 .hero.has-cursor .hero-reset:hover ~ #scissors{ display:none; }

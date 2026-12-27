@@ -18,9 +18,11 @@
   // 囲った中に出す写真(登録してある地点と景色の写真。動画は除く)。並べ替えて、一巡するまで同じ写真は出さない
   const D = window.FIELDNOTES_PINNED || {};
   const isImg = p => typeof p === 'string' && p && !/^(idb:|blob:)/.test(p) && !/\.(mp4|mov|webm)(\?|#|$)/i.test(p);
-  const pool = [];
-  (D.records || []).forEach(r => (r.photos && r.photos.length ? r.photos : (r.photo ? [r.photo] : [])).forEach(p => { if (isImg(p)) pool.push(p); }));
-  (D.scenery || []).forEach(sc => { if (isImg(sc.src)) pool.push(sc.src); });
+  // 写真ごとに、枠のそばに出す文字も持つ(地点は名前、景色は説明か座標)
+  const llFmt = (la, lo) => (la == null || lo == null) ? '' : `${Math.abs(la).toFixed(4)}°${la >= 0 ? 'N' : 'S'}  ${Math.abs(lo).toFixed(4)}°${lo >= 0 ? 'E' : 'W'}`;
+  const pool = [], labels = new Map();
+  (D.records || []).forEach(r => (r.photos && r.photos.length ? r.photos : (r.photo ? [r.photo] : [])).forEach(p => { if (isImg(p)) { pool.push(p); labels.set(p, r.title || r.place || llFmt(r.lat, r.lon)); } }));
+  (D.scenery || []).forEach(sc => { if (isImg(sc.src)) { pool.push(sc.src); labels.set(sc.src, sc.caption || llFmt(sc.lat, sc.lon)); } });
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const imgs = new Map();
   const getImg = src => { if (!imgs.has(src)) { const im = new Image(); im.decoding = 'async'; im.onload = () => draw(); im.src = src; imgs.set(src, im); } return imgs.get(src); };
@@ -51,11 +53,31 @@
     cctx.beginPath(); p.forEach((q, i) => i ? cctx.lineTo(q.x, q.y) : cctx.moveTo(q.x, q.y)); cctx.closePath(); cctx.stroke();
     cctx.restore();
   }
+  function labelShape(p, text) {
+    // 枠の左上のすぐ上に、写っている場所の名前を出す(上に余白がないときは枠の左下の外へ)
+    if (!text) return;
+    let x0 = 1e9, y0 = 1e9, y1 = -1e9;
+    p.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+    const fs = Math.round(Math.max(13, Math.min(18, W / 80)));
+    cctx.save();
+    cctx.font = `500 ${fs}px "Zen Maru Gothic", sans-serif`;
+    if ('letterSpacing' in cctx) cctx.letterSpacing = '0.08em';
+    const tw = cctx.measureText(text).width, top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 75) + 8;
+    let x = Math.max(8, Math.min(x0, W - tw - 8)), y, base;
+    if (y0 - fs - 8 > top) { y = y0 - 8; base = 'alphabetic'; } else { y = Math.min(y1 + 8, H - fs - 8); base = 'top'; }
+    cctx.textBaseline = base; cctx.fillStyle = '#fff';
+    // 白い日本地図の上に重なっても読めるように、影を2回重ねる
+    cctx.shadowColor = 'rgba(0,0,0,.55)'; cctx.shadowBlur = 8; cctx.shadowOffsetY = 1;
+    cctx.fillText(text, x, y);
+    cctx.shadowColor = 'rgba(0,0,0,.5)'; cctx.shadowBlur = 2; cctx.shadowOffsetY = 0;
+    cctx.fillText(text, x, y);
+    cctx.restore();
+  }
   const toPx = sh => sh.map(q => ({ x: q.x * W, y: q.y * H }));
   function draw(fade) {
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, cut.width, cut.height); cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 新しい形ほど上に重ねる(前の形の線は、上の写真に隠れて交差しない)
-    shapes.forEach((sh, i) => { const k = i === shapes.length - 1 && fade != null ? fade : 1, px = toPx(sh.pts); fillShape(px, k, sh.src); cctx.save(); cctx.globalAlpha = k; edgeShape(px); cctx.restore(); });
+    shapes.forEach((sh, i) => { const k = i === shapes.length - 1 && fade != null ? fade : 1, px = toPx(sh.pts); fillShape(px, k, sh.src); cctx.save(); cctx.globalAlpha = k; edgeShape(px); labelShape(px, labels.get(sh.src)); cctx.restore(); });
     // なぞっている途中の線
     if (pts && pts.length > 1) {
       cctx.save(); cctx.lineJoin = 'round'; cctx.lineCap = 'round';
