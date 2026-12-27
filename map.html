@@ -1186,6 +1186,8 @@ try { userRecords = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); if (!Array
 userRecords.forEach(r => r.user = true);
 let records = [];
 const EXT = window.FIELDNOTES_PINNED || {};
+// TOPの切り抜きに出す英語のひとこと(cutText)は公開用データにだけ書かれる。手元で直した記録にも引き継いで、書き出しで消えないようにする
+(EXT.records || []).forEach(p => { if (!p.cutText) return; const u = userRecords.find(r => r.id === p.id); if (u && !u.cutText) u.cutText = p.cutText; });
 function pinnedRecords() {
   const local = new Set(userRecords.map(r => r.id));
   return PINNED_RECORDS.concat(EXT.records || []).filter(r => !local.has(r.id)).map(r => Object.assign(r, { pinned: true }));
@@ -2239,7 +2241,7 @@ function buildPublish() {
   };
   const records = pinnedRecords().concat(userRecords).map(r => clean(r, 'pin'));
   const trips = pinnedTrips().concat(userTrips).map(x => clean(x, 'trip'));
-  const scenery = sceneryItems().map(x => { const o = { id: x.id, src: exportMedia(x.src, 'scene-' + safe(x.id), files), caption: x.caption || '', ts: x.ts || 0 }; if (hasLL(x)) { o.lat = x.lat; o.lon = x.lon; } if (x.from && findRec(x.from)) o.from = x.from; if (x.to && findRec(x.to)) o.to = x.to; if (x.thumb && !/^(blob|data|idb):/.test(x.thumb)) o.thumb = x.thumb; return o; }).filter(x => x.src);
+  const scenery = sceneryItems().map(x => { const o = { id: x.id, src: exportMedia(x.src, 'scene-' + safe(x.id), files), caption: x.caption || '', ts: x.ts || 0 }; if (hasLL(x)) { o.lat = x.lat; o.lon = x.lon; } if (x.from && findRec(x.from)) o.from = x.from; if (x.to && findRec(x.to)) o.to = x.to; if (x.thumb && !/^(blob|data|idb):/.test(x.thumb)) o.thumb = x.thumb; if (x.cutText) o.cutText = x.cutText; return o; }).filter(x => x.src);
   const js = '// Fieldnotes 公開用データ(地図ページの「公開・データ」から書き出したものです)\n// map.html と同じ場所に置くと、公開したページにも地点・旅・景色が表示されます。\nwindow.FIELDNOTES_PINNED = ' + JSON.stringify({ tags: tagList(), records, trips, scenery }, null, 2) + ';\n';
   return { js, files, records, trips, scenery };
 }
@@ -2720,6 +2722,7 @@ const LS_SCENE = 'fieldnotes.scenery.v1';
 const PINNED_SCENERY = [];
 let sceneLocal = [];
 try { sceneLocal = JSON.parse(localStorage.getItem(LS_SCENE) || '[]'); if (!Array.isArray(sceneLocal)) sceneLocal = []; } catch (e) { sceneLocal = []; lsOK = false; }
+((window.FIELDNOTES_PINNED || {}).scenery || []).forEach(p => { if (!p.cutText) return; const u = sceneLocal.find(x => x.id === p.id); if (u && !u.cutText) u.cutText = p.cutText; });
 const ensureSceneLocal = () => { if (!Array.isArray(sceneLocal)) sceneLocal = []; };
 const recLabel = r => recName(r) + (recSeries(r) ? ' — ' + recSeries(r) : '');
 function fillRecSelect(sel, value) {
@@ -2744,7 +2747,7 @@ function sceneryItems() {
 }
 function sceneEdit(id) {                       // 公開済みの景色は、手元にコピーを作ってから変更する
   let x = sceneLocal.find(s => s.id === id);
-  if (!x) { const p = pinnedScenery().find(s => s.id === id); if (!p) return null; x = { id: p.id, src: p.src, caption: p.caption || '', ts: p.ts || 0 }; if (hasLL(p)) { x.lat = p.lat; x.lon = p.lon; } if (p.from) x.from = p.from; if (p.to) x.to = p.to; if (p.thumb) x.thumb = p.thumb; sceneLocal.push(x); }
+  if (!x) { const p = pinnedScenery().find(s => s.id === id); if (!p) return null; x = { id: p.id, src: p.src, caption: p.caption || '', ts: p.ts || 0 }; if (hasLL(p)) { x.lat = p.lat; x.lon = p.lon; } if (p.from) x.from = p.from; if (p.to) x.to = p.to; if (p.thumb) x.thumb = p.thumb; if (p.cutText) x.cutText = p.cutText; sceneLocal.push(x); }
   return x;
 }
 const sceneBackdrop = $('sceneBackdrop');
