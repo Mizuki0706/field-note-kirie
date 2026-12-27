@@ -31,6 +31,8 @@ body.over-hero nav a::after{ background:#fff; }
 @media (max-width:720px){ header .wordmark{ transition:opacity .25s ease; } header:has(.navwrap.open) .wordmark{ opacity:0; } }
 
 /* ---------- ハサミで切り抜く(TOPの写真と地図の上) ---------- */
+/* 切り抜いた枠のそばのひとことの字: 地図の注記のような等幅の字 */
+.hero{ --cut-font:"IBM Plex Mono", ui-monospace, monospace; --cut-weight:400; --cut-ls:0; }
 .hero{ touch-action:none; user-select:none; -webkit-user-select:none; }
 @media (hover:hover) and (pointer:fine){ .hero{ cursor:none; } }
 .hero-cut{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:4; pointer-events:none; }   /* 切り抜きは地図や座標よりも上 */

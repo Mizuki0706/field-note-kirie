@@ -29,6 +29,7 @@
   let poolI = 0;
   const nextPhoto = () => { if (!pool.length) return null; const src = pool[poolI % pool.length]; poolI++; getImg(pool[poolI % pool.length]); return src; };
   if (pool.length) getImg(pool[0]);
+  if (document.fonts && document.fonts.load) document.fonts.load('400 16px "IBM Plex Mono"').then(() => draw(), () => {});   // ひとことの字が届いたら描き直す
 
   let W = 0, H = 0, dpr = 1;
   const shapes = [];   // 切り抜いた形(画面の幅・高さに対する割合で持つ。大きさが変わっても描き直せる)
@@ -58,8 +59,10 @@
     if (!text || p.length < 3) return;
     const fs = Math.round(Math.max(13, Math.min(18, W / 80)));
     cctx.save();
-    cctx.font = `500 ${fs}px "Zen Maru Gothic", sans-serif`;
-    if ('letterSpacing' in cctx) cctx.letterSpacing = '0.08em';
+    // 文字の形は CSS の --cut-font・--cut-weight・--cut-ls で決める(kirie.css)
+    const cs = getComputedStyle(hero), ff = cs.getPropertyValue('--cut-font').trim() || '"Zen Maru Gothic", sans-serif';
+    cctx.font = `${cs.getPropertyValue('--cut-weight').trim() || 500} ${fs}px ${ff}`;
+    if ('letterSpacing' in cctx) cctx.letterSpacing = cs.getPropertyValue('--cut-ls').trim() || '0.08em';
     const tw = cctx.measureText(text).width, top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 75) + 8;
     // 縁の長さと、形の中心
     const seg = []; let len = 0, cx = 0, cy = 0;
