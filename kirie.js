@@ -53,31 +53,42 @@
     cctx.beginPath(); p.forEach((q, i) => i ? cctx.lineTo(q.x, q.y) : cctx.moveTo(q.x, q.y)); cctx.closePath(); cctx.stroke();
     cctx.restore();
   }
-  function labelShape(p, text) {
-    // 枠の左上のすぐ上に、写っている場所の名前を出す(上に余白がないときは枠の左下の外へ)
-    if (!text) return;
-    let x0 = 1e9, y0 = 1e9, y1 = -1e9;
-    p.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+  function labelShape(p, text, t0) {
+    // 囲いの縁に沿った、形ごとにランダムな場所(t0 = 縁の上の位置 0〜1)の外側に、写っている場所のひとことを出す
+    if (!text || p.length < 3) return;
     const fs = Math.round(Math.max(13, Math.min(18, W / 80)));
     cctx.save();
     cctx.font = `500 ${fs}px "Zen Maru Gothic", sans-serif`;
     if ('letterSpacing' in cctx) cctx.letterSpacing = '0.08em';
     const tw = cctx.measureText(text).width, top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 75) + 8;
-    let x = Math.max(8, Math.min(x0, W - tw - 8)), y, base;
-    if (y0 - fs - 8 > top) { y = y0 - 8; base = 'alphabetic'; } else { y = Math.min(y1 + 8, H - fs - 8); base = 'top'; }
-    cctx.textBaseline = base; cctx.fillStyle = '#fff';
+    // 縁の長さと、形の中心
+    const seg = []; let len = 0, cx = 0, cy = 0;
+    p.forEach((q, i) => { const r = p[(i + 1) % p.length], d = Math.hypot(r.x - q.x, r.y - q.y); seg.push(d); len += d; cx += q.x; cy += q.y; });
+    cx /= p.length; cy /= p.length;
+    const at = t => { let d = ((t % 1) + 1) % 1 * len; for (let i = 0; i < p.length; i++) { if (d <= seg[i] || i === p.length - 1) { const q = p[i], r = p[(i + 1) % p.length], k = seg[i] ? Math.min(1, d / seg[i]) : 0; return { x: q.x + (r.x - q.x) * k, y: q.y + (r.y - q.y) * k }; } d -= seg[i]; } return p[0]; };
+    const place = t => {
+      const q = at(t); let ux = q.x - cx, uy = q.y - cy; const m = Math.hypot(ux, uy) || 1; ux /= m; uy /= m;
+      // 中心から外へ向かう向きに少し離し、文字の箱がその向きの外側に来るように置く
+      const ax = q.x + ux * 10, ay = q.y + uy * 10;
+      return { x: ax - tw * (1 - ux) / 2, y: ay - fs * (1 - uy) / 2 };
+    };
+    const fits = b => b.x >= 8 && b.x + tw <= W - 8 && b.y >= top && b.y + fs <= H - 8;
+    let b = null;
+    for (let k = 0; k < 12 && !b; k++) { const c = place(t0 + k * 0.083); if (fits(c)) b = c; }
+    if (!b) { b = place(t0); b.x = Math.max(8, Math.min(b.x, W - tw - 8)); b.y = Math.max(top, Math.min(b.y, H - fs - 8)); }
+    cctx.textBaseline = 'top'; cctx.fillStyle = '#fff';
     // 白い日本地図の上に重なっても読めるように、影を2回重ねる
     cctx.shadowColor = 'rgba(0,0,0,.55)'; cctx.shadowBlur = 8; cctx.shadowOffsetY = 1;
-    cctx.fillText(text, x, y);
+    cctx.fillText(text, b.x, b.y);
     cctx.shadowColor = 'rgba(0,0,0,.5)'; cctx.shadowBlur = 2; cctx.shadowOffsetY = 0;
-    cctx.fillText(text, x, y);
+    cctx.fillText(text, b.x, b.y);
     cctx.restore();
   }
   const toPx = sh => sh.map(q => ({ x: q.x * W, y: q.y * H }));
   function draw(fade) {
     cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, cut.width, cut.height); cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 新しい形ほど上に重ねる(前の形の線は、上の写真に隠れて交差しない)
-    shapes.forEach((sh, i) => { const k = i === shapes.length - 1 && fade != null ? fade : 1, px = toPx(sh.pts); fillShape(px, k, sh.src); cctx.save(); cctx.globalAlpha = k; edgeShape(px); labelShape(px, labels.get(sh.src)); cctx.restore(); });
+    shapes.forEach((sh, i) => { const k = i === shapes.length - 1 && fade != null ? fade : 1, px = toPx(sh.pts); fillShape(px, k, sh.src); cctx.save(); cctx.globalAlpha = k; edgeShape(px); labelShape(px, labels.get(sh.src), sh.t); cctx.restore(); });
     // なぞっている途中の線
     if (pts && pts.length > 1) {
       cctx.save(); cctx.lineJoin = 'round'; cctx.lineCap = 'round';
@@ -127,7 +138,7 @@
     let p = pts; pts = null;
     if (p && p.length >= 6) p = untangle(p);
     if (!p || p.length < 4 || polyArea(p) < 900) { draw(); return; }
-    shapes.push({ pts: p.map(q => ({ x: q.x / W, y: q.y / H })), src: nextPhoto() });
+    shapes.push({ pts: p.map(q => ({ x: q.x / W, y: q.y / H })), src: nextPhoto(), t: Math.random() });   // t: ひとことを出す縁の位置
     if (reduce) { draw(); return; }
     const t0 = performance.now();
     const step = t => { const k = Math.min(1, (t - t0) / 450); draw(k); if (k < 1) requestAnimationFrame(step); };
