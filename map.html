@@ -392,13 +392,12 @@
   #pins{ z-index:2; }
   #scenePins{ z-index:3; }
   /* 道中の線: 前の地点 → 景色 → 次の地点 を結ぶ。景色が地点と地点の「あいだ」にあることを見せる */
-  /* 同じ旅・同じくくりの地点と景色を、うすい和紙の丸で囲う(塗りだけ。くくりごとに色を変える) */
+  /* 同じ旅・同じくくりの地点と景色を、うすい和紙の丸で囲う(塗りだけ・縁ははっきり。くくりごとに色を変える) */
   #groupRings{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
   #groupRings .grp{ position:absolute; inset:0; opacity:.62; }   /* 同じ色の丸が重なっても濃くならないよう、くくりごとにまとめて薄くする */
   #groupRings .gr{ position:absolute; left:0; top:0; width:var(--d,76px); height:var(--d,76px); margin:calc(var(--d,76px) / -2) 0 0 calc(var(--d,76px) / -2);
     background:url(img/kami.png) 0 0/128px 128px, var(--gc); background-blend-mode:multiply;
     border-radius:49% 51% 47% 53% / 52% 48% 52% 48%;
-    -webkit-mask-image:radial-gradient(closest-side, #000 82%, rgba(0,0,0,.55) 93%, transparent 100%); mask-image:radial-gradient(closest-side, #000 82%, rgba(0,0,0,.55) 93%, transparent 100%);
     will-change:transform; }
   #groupRings .gr:nth-child(3n+1){ border-radius:53% 47% 51% 49% / 48% 53% 47% 52%; }
   #groupRings .gr:nth-child(3n+2){ border-radius:47% 53% 52% 48% / 51% 47% 53% 49%; }
