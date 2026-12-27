@@ -971,6 +971,16 @@
       const ready = () => {
         bg.append(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
         if (el.play) el.play().catch(() => {});
+        if (it.m.type === 'video') {
+          // 読み込みが追いつかず止まったら、もう一度再生する(通信が遅いときや、スマホで一時停止されたとき)
+          let last = -1;
+          const watch = setInterval(() => {
+            if (cur !== el || !el.isConnected) { clearInterval(watch); return; }
+            if (!document.hidden && (el.paused || el.currentTime === last)) el.play().catch(() => {});
+            last = el.currentTime;
+          }, 1500);
+          el.addEventListener('stalled', () => { if (cur === el) el.play().catch(() => {}); });
+        }
         const old = cur; cur = el; if (old) setTimeout(() => old.remove(), 1600);
         mk.style.opacity = 0; llBox.classList.remove('on');
         setTimeout(() => {
@@ -1070,7 +1080,7 @@
 })();
 </script>
 
-<script src="kirie.js?v=20261233"></script>
+<script src="kirie.js?v=20261235"></script>
 <script>
 /* メニューの「＝」: 押すと左へ広がり「×」になる。もう一度押す・リンクを押す・外を押す・Esc で閉じる */
 (() => {
