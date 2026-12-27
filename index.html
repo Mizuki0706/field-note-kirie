@@ -435,7 +435,7 @@
     .section-head p{ text-align:left; }
   }
 </style>
-<link rel="stylesheet" href="kirie.css?v=20261231">
+<link rel="stylesheet" href="kirie.css?v=20261232">
 <script src="pinned-data.js"></script>
 </head>
 <body id="top">
@@ -463,18 +463,9 @@
   <canvas class="hero-cut" id="heroCut" aria-hidden="true"></canvas>
   <div class="hero-ll" id="heroLL" aria-hidden="true"></div>
   <button type="button" class="hero-reset" id="heroReset" aria-label="切り取りをリセット"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5a8 8 0 0 1 14.3-3.2M20 14.5a8 8 0 0 1-14.3 3.2"/><path d="M18.6 2.6v3.9h-3.9M5.4 21.4v-3.9h3.9"/></svg>reset</button>
-  <svg id="scissors" viewBox="0 0 64 64" aria-hidden="true">
-    <g class="blade a">
-      <path d="M32,32 L61,27.5 Q62.5,28.5 61,30 L33,34.5 Z" fill="#C9CED3" stroke="#3a3f44" stroke-width="1"/>
-      <path d="M32,32 L22,27" stroke="#1F5957" stroke-width="3.2" stroke-linecap="round"/>
-      <ellipse cx="15" cy="23.5" rx="8" ry="5.6" transform="rotate(25 15 23.5)" fill="none" stroke="#1F5957" stroke-width="3.6"/>
-    </g>
-    <g class="blade b">
-      <path d="M32,32 L61,36.5 Q62.5,35.5 61,34 L33,29.5 Z" fill="#E2E6EA" stroke="#3a3f44" stroke-width="1"/>
-      <path d="M32,32 L22,37" stroke="#2C7A78" stroke-width="3.2" stroke-linecap="round"/>
-      <ellipse cx="15" cy="40.5" rx="8" ry="5.6" transform="rotate(-25 15 40.5)" fill="none" stroke="#2C7A78" stroke-width="3.6"/>
-    </g>
-    <circle cx="32" cy="32" r="2.2" fill="#3a3f44"/>
+  <svg id="scissors" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">
+    <g class="blade a"><path d="M32,32 L60,28.5"/><path d="M32,32 L21.5,27"/><circle cx="15.5" cy="24" r="6.2"/></g>
+    <g class="blade b"><path d="M32,32 L60,35.5"/><path d="M32,32 L21.5,37"/><circle cx="15.5" cy="40" r="6.2"/></g>
   </svg>
   <div class="wrap hero-grid">
     <div class="map-stage">
@@ -1079,7 +1070,7 @@
 })();
 </script>
 
-<script src="kirie.js?v=20261231"></script>
+<script src="kirie.js?v=20261232"></script>
 <script>
 /* メニューの「＝」: 押すと左へ広がり「×」になる。もう一度押す・リンクを押す・外を押す・Esc で閉じる */
 (() => {
