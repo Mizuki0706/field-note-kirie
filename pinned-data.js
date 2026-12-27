@@ -735,5 +735,18 @@ window.FIELDNOTES_PINNED = {
       "thumb": "img/thumb-ch021me50lux5.jpg",
       "cutText": "Into port"
     }
+  ],
+  "groups": [
+    {
+      "id": "kagawa-2026",
+      "name": "香川・豊島の旅",
+      "color": "#EBC9BE",
+      "members": [
+        "ch021me50lux5",
+        "waglewsftli34",
+        "u1797262293791",
+        "u1796376645156"
+      ]
+    }
   ]
 };
