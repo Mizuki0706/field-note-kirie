@@ -44,7 +44,8 @@ window.FIELDNOTES_PINNED = {
       "photo": "img/pin-u1792393205063-1.jpg",
       "photos": [
         "img/pin-u1792393205063-1.jpg"
-      ]
+      ],
+      "cutText": "No.1 Aquarium"
     },
     {
       "id": "u1795074789514",
@@ -58,7 +59,8 @@ window.FIELDNOTES_PINNED = {
       "photo": "img/pin-u1795074789514-1.jpg",
       "photos": [
         "img/pin-u1795074789514-1.jpg"
-      ]
+      ],
+      "cutText": "Feel the Sea of Japan"
     },
     {
       "id": "u1795076742872",
@@ -72,7 +74,8 @@ window.FIELDNOTES_PINNED = {
       "photo": "img/pin-u1795076742872-1.jpg",
       "photos": [
         "img/pin-u1795076742872-1.jpg"
-      ]
+      ],
+      "cutText": "Tiny whale shark, big charm"
     },
     {
       "id": "u1795076871575",
@@ -185,7 +188,8 @@ window.FIELDNOTES_PINNED = {
       "photos": [
         "img/pin-u1795184202316-1.jpg"
       ],
-      "photo": "img/pin-u1795184202316-1.jpg"
+      "photo": "img/pin-u1795184202316-1.jpg",
+      "cutText": "My home campus"
     },
     {
       "id": "u1795184592328",
@@ -199,7 +203,8 @@ window.FIELDNOTES_PINNED = {
       "photos": [
         "img/pin-u1795184592328-1.jpg"
       ],
-      "photo": "img/pin-u1795184592328-1.jpg"
+      "photo": "img/pin-u1795184592328-1.jpg",
+      "cutText": "By Yoshio Taniguchi"
     },
     {
       "id": "u1796376645156",
@@ -213,7 +218,8 @@ window.FIELDNOTES_PINNED = {
       "photos": [
         "img/pin-u1796376645156-1.jpg"
       ],
-      "photo": "img/pin-u1796376645156-1.jpg"
+      "photo": "img/pin-u1796376645156-1.jpg",
+      "cutText": "A little piece of heaven"
     },
     {
       "id": "u1796376742956",
@@ -227,7 +233,8 @@ window.FIELDNOTES_PINNED = {
       "photos": [
         "img/pin-u1796376742956-1.jpg"
       ],
-      "photo": "img/pin-u1796376742956-1.jpg"
+      "photo": "img/pin-u1796376742956-1.jpg",
+      "cutText": "Retro"
     },
     {
       "id": "u1796943432532",
@@ -241,7 +248,8 @@ window.FIELDNOTES_PINNED = {
       "photos": [
         "img/pin-u1796943432532-1.jpg"
       ],
-      "photo": "img/pin-u1796943432532-1.jpg"
+      "photo": "img/pin-u1796943432532-1.jpg",
+      "cutText": "Art at a quiet station"
     },
     {
       "id": "u1797090100007",
@@ -267,7 +275,8 @@ window.FIELDNOTES_PINNED = {
       "photos": [
         "img/pin-u1797262293791-1.jpg"
       ],
-      "photo": "img/pin-u1797262293791-1.jpg"
+      "photo": "img/pin-u1797262293791-1.jpg",
+      "cutText": "On the edge of demolition"
     }
   ],
   "trips": [
@@ -622,7 +631,8 @@ window.FIELDNOTES_PINNED = {
       "ts": 1795755418288,
       "lat": 36.72323,
       "lon": 138.24827,
-      "thumb": "img/thumb-smwyiesog0rkm.jpg"
+      "thumb": "img/thumb-smwyiesog0rkm.jpg",
+      "cutText": "Across the golden plains"
     },
     {
       "id": "wakj1d4o44ndh",
@@ -642,7 +652,8 @@ window.FIELDNOTES_PINNED = {
       "lon": 130.92902,
       "from": "u1796376742956",
       "to": "u1795076988180",
-      "thumb": "img/thumb-smx8sehd00os3.jpg"
+      "thumb": "img/thumb-smx8sehd00os3.jpg",
+      "cutText": "Under the summer sky"
     },
     {
       "id": "smx8q1llx05od",
@@ -652,7 +663,8 @@ window.FIELDNOTES_PINNED = {
       "lat": 35.626,
       "lon": 137.877,
       "to": "u1795077334280",
-      "thumb": "img/thumb-smx8q1llx05od.jpg"
+      "thumb": "img/thumb-smx8q1llx05od.jpg",
+      "cutText": "Pour on the white sauce"
     },
     {
       "id": "p5y7jnyhacvgd",
@@ -720,7 +732,8 @@ window.FIELDNOTES_PINNED = {
       "lat": 34.489,
       "lon": 134.062,
       "to": "u1796376645156",
-      "thumb": "img/thumb-ch021me50lux5.jpg"
+      "thumb": "img/thumb-ch021me50lux5.jpg",
+      "cutText": "Into port"
     }
   ]
 };

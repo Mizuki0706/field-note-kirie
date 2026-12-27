@@ -18,11 +18,11 @@
   // 囲った中に出す写真(登録してある地点と景色の写真。動画は除く)。並べ替えて、一巡するまで同じ写真は出さない
   const D = window.FIELDNOTES_PINNED || {};
   const isImg = p => typeof p === 'string' && p && !/^(idb:|blob:)/.test(p) && !/\.(mp4|mov|webm)(\?|#|$)/i.test(p);
-  // 写真ごとに、枠のそばに出す文字も持つ(地点は名前、景色は説明か座標)
+  // 写真ごとに、枠のそばに出す文字も持つ(cutText = TOPの切り抜きに出す英語のひとこと。ないときは地点名、景色は説明か座標)
   const llFmt = (la, lo) => (la == null || lo == null) ? '' : `${Math.abs(la).toFixed(4)}°${la >= 0 ? 'N' : 'S'}  ${Math.abs(lo).toFixed(4)}°${lo >= 0 ? 'E' : 'W'}`;
   const pool = [], labels = new Map();
-  (D.records || []).forEach(r => (r.photos && r.photos.length ? r.photos : (r.photo ? [r.photo] : [])).forEach(p => { if (isImg(p)) { pool.push(p); labels.set(p, r.title || r.place || llFmt(r.lat, r.lon)); } }));
-  (D.scenery || []).forEach(sc => { if (isImg(sc.src)) { pool.push(sc.src); labels.set(sc.src, sc.caption || llFmt(sc.lat, sc.lon)); } });
+  (D.records || []).forEach(r => (r.photos && r.photos.length ? r.photos : (r.photo ? [r.photo] : [])).forEach(p => { if (isImg(p)) { pool.push(p); labels.set(p, r.cutText || r.title || r.place || llFmt(r.lat, r.lon)); } }));
+  (D.scenery || []).forEach(sc => { if (isImg(sc.src)) { pool.push(sc.src); labels.set(sc.src, sc.cutText || sc.caption || llFmt(sc.lat, sc.lon)); } });
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const imgs = new Map();
   const getImg = src => { if (!imgs.has(src)) { const im = new Image(); im.decoding = 'async'; im.onload = () => draw(); im.src = src; imgs.set(src, im); } return imgs.get(src); };
