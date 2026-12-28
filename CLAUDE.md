@@ -10,5 +10,5 @@
 
 ## 同じ旅・同じくくりの丸（地図ページ）
 - `pinned-data.js` の `groups` に、くくりごとに `{ id, name, color, members:[記録や景色の id] }` を書く。
-- 地図ページで、members の地点・景色のそれぞれに、同じ色のうすい和紙の丸（塗りだけ）が付く（`map.html` の `updateGroupRings`）。
+- 地図ページで、members の地点・景色のどれかを選んだ（カードを開いた）ときだけ、そのくくり全員に同じ色のうすい和紙の丸（塗りだけ）が出る（`map.html` の `updateGroupRings`・`showGroupOf`）。
 - 色は、うすい和紙のような淡い色にする。くくりごとに別の色。

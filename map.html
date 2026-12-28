@@ -394,14 +394,14 @@
   /* 道中の線: 前の地点 → 景色 → 次の地点 を結ぶ。景色が地点と地点の「あいだ」にあることを見せる */
   /* 同じ旅・同じくくりの地点と景色を、うすい和紙の丸で囲う(塗りだけ・縁ははっきり。くくりごとに色を変える) */
   #groupRings{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; }
-  #groupRings .grp{ position:absolute; inset:0; opacity:.62; }   /* 同じ色の丸が重なっても濃くならないよう、くくりごとにまとめて薄くする */
+  #groupRings .grp{ position:absolute; inset:0; opacity:0; transition:opacity .35s ease; }   /* 同じ色の丸が重なっても濃くならないよう、くくりごとにまとめて薄くする */
+  #groupRings .grp.on{ opacity:.62; }   /* 丸は、そのくくりの地点か景色を選んでいるときだけ出す */
   #groupRings .gr{ position:absolute; left:0; top:0; width:var(--d,76px); height:var(--d,76px); margin:calc(var(--d,76px) / -2) 0 0 calc(var(--d,76px) / -2);
     background:url(img/kami.png) 0 0/128px 128px, var(--gc); background-blend-mode:multiply;
     border-radius:49% 51% 47% 53% / 52% 48% 52% 48%;
     will-change:transform; }
   #groupRings .gr:nth-child(3n+1){ border-radius:53% 47% 51% 49% / 48% 53% 47% 52%; }
   #groupRings .gr:nth-child(3n+2){ border-radius:47% 53% 52% 48% / 51% 47% 53% 49%; }
-  #stage.panel-open #groupRings{ opacity:.4; transition:opacity .3s ease; }
   #sceneLinks{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:1; }
   #sceneLinks path{ fill:none; stroke:#C8643B; stroke-width:2.4; stroke-dasharray:6 4; stroke-linecap:butt;   /* 切り絵版: 紙のミシン目のような破線 */ opacity:.9; transition:opacity .25s ease, stroke-width .25s ease; }
   #sceneLinks.dim path{ opacity:.25; }
@@ -1926,8 +1926,9 @@ function openCard(id, minK) {
   backdrop.classList.add('open');
   setHighlights([{ w: r._w, color: tagColor(r.tag), label: recName(r) }]);
   revealPoints([r._w], backdrop.querySelector('.card'), minK);
+  showGroupOf(r.id);
 }
-function closeCard() { { const v = $('cardVid'); v.pause(); } if (backdrop.classList.contains('open')) setHighlights([]); backdrop.classList.remove('open'); document.querySelectorAll('.mpin').forEach(p => p.classList.remove('active')); }
+function closeCard() { { const v = $('cardVid'); v.pause(); } if (backdrop.classList.contains('open')) setHighlights([]); backdrop.classList.remove('open'); document.querySelectorAll('.mpin').forEach(p => p.classList.remove('active')); showGroupOf(null); }
 $('cardClose').addEventListener('click', closeCard);
 backdrop.addEventListener('click', e => { if (e.target === backdrop) closeCard(); });
 $('cardEdit').addEventListener('click', () => {
@@ -2976,8 +2977,16 @@ function buildGroupRings() {
       const el = document.createElement('div'); el.className = 'gr'; box.append(el);
       groupRings.push({ el, id });
     });
+    box.dataset.members = JSON.stringify(g.members || []);
     groupRingBox.append(box);
   });
+  showGroupOf(shownGroupOf);
+}
+// 選んだ地点・景色(id)が入っているくくりの丸だけを出す。id がないときは全部しまう
+let shownGroupOf = null;
+function showGroupOf(id) {
+  shownGroupOf = id || null;
+  groupRingBox.querySelectorAll('.grp').forEach(b => b.classList.toggle('on', !!id && JSON.parse(b.dataset.members || '[]').includes(id)));
 }
 function updateGroupRings() {
   if (!groupRings) buildGroupRings();
@@ -3028,6 +3037,7 @@ function updateScenePins() {
 let svList = [], svI = 0; const svBackdrop = $('sceneViewBackdrop');
 function showSceneView() {
   const it = svList[svI], box = $('svMedia'); box.innerHTML = '';
+  showGroupOf(it.id);
   lightLinks(svList === sceneMarkList ? svI : -1);
   const n = mediaEl(it.src); if (n.tagName === 'VIDEO') { n.controls = false; n.muted = true; n.loop = true; n.autoplay = true; n.playsInline = true; n.setAttribute('playsinline', ''); n.disablePictureInPicture = true; n.removeAttribute('src'); n.src = mediaInfo(it.src).url; }
   $('sceneViewBox').style.width = '';
@@ -3088,7 +3098,7 @@ function fitSceneMedia(n) {
   $('sceneViewBox').style.width = Math.max(mw, narrow ? 200 : 260).toFixed(1) + 'px';
 }
 function openSceneView(list, i) { svList = list; svI = i; if (backdrop.classList.contains('open')) closeCard(); svBackdrop.classList.add('open'); showSceneView(); }
-function closeSceneView() { lightLinks(-1); if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
+function closeSceneView() { lightLinks(-1); showGroupOf(null); if (svBackdrop.classList.contains('open')) setHighlights([]); svBackdrop.classList.remove('open'); $('svMedia').innerHTML = ''; }
 $('svClose').addEventListener('click', closeSceneView);
 svBackdrop.addEventListener('click', e => { if (e.target === svBackdrop) closeSceneView(); });
 sceneBackdrop.addEventListener('click', e => { if (e.target === sceneBackdrop) closeScene(); });
