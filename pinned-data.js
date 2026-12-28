@@ -260,8 +260,10 @@ window.FIELDNOTES_PINNED = {
       "tag": "",
       "yr": "",
       "desc": "",
-      "photos": [],
-      "photo": ""
+      "photos": [
+        "img/pin-u1797090100007-1.jpg"
+      ],
+      "photo": "img/pin-u1797090100007-1.jpg"
     },
     {
       "id": "u1797262293791",
