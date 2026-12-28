@@ -488,6 +488,10 @@
   .backdrop.side .sv-card .sv-media{ background:transparent; }
   .sv-card .sv-media{ filter:drop-shadow(0 -1.5px 1.2px rgba(40,39,34,.28)); margin-top:-2px; }
   .sv-card .sv-media img, .sv-card .sv-media video{ max-height:none; background:transparent; }
+  /* 景色のカード: 真っ白にし、横にはみ出してスクロールバーが出ないようにする */
+  .card.sv-card, .sv-card .sv-head, .backdrop.side .sv-card .sv-media{ background:#fff; }
+  .card.sv-card{ overflow-x:hidden; }
+  .sv-ttl{ margin-top:0; font-variant-numeric:tabular-nums; }
   .sv-links{ display:flex; gap:8px; flex-wrap:wrap; padding:0 22px 20px; }
   .sv-links:empty{ display:none; }
   .sv-links .btn{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; padding:8px 16px; }
@@ -1065,12 +1069,10 @@
   <div class="card sv-card" id="sceneViewBox" role="dialog" aria-modal="true">
     <button class="card-close" id="svClose" type="button" aria-label="閉じる" style="z-index:3">×</button>
     <div class="sv-head">
-      <div class="sv-kicker">ON THE WAY ・ 道中の景色</div>
       <h3 class="sv-ttl" id="svTtl"></h3>
       <div class="sv-date" id="svDate"></div>
       <div class="cap" id="svCap"></div>
       <div class="sv-links" id="svLinks"></div>
-      <div class="sv-vert" id="svLL" aria-hidden="true"></div>
     </div>
     <div class="sv-media" id="svMedia"></div>
   </div>
@@ -3045,10 +3047,10 @@ function showSceneView() {
   if (n.tagName === 'VIDEO') n.addEventListener('loadedmetadata', fit); else if (n.complete) fit(); else n.addEventListener('load', fit);
   box.append(n);
   $('svCap').textContent = it.caption || '';
-  $('svLL').textContent = (+(+it.lat).toFixed(4)) + ' N  ' + (+(+it.lon).toFixed(4)) + ' E';
   { // 見出しは「次の地点へ向かう途中」。データから自動で作る
     const to = it.to && findRec(it.to), fr = it.from && findRec(it.from);
-    $('svTtl').textContent = to ? recName(to) + 'へ向かう途中' : fr ? recName(fr) + 'から' : '道中';
+    // 見出しは、その景色の座標(前後の地点は下のボタンで見せる)
+    $('svTtl').textContent = hasLL(it) ? `${Math.abs(+it.lat).toFixed(4)}°${+it.lat >= 0 ? 'N' : 'S'}　${Math.abs(+it.lon).toFixed(4)}°${+it.lon >= 0 ? 'E' : 'W'}` : '';
     const d = it.ts ? new Date(+it.ts) : null;
     $('svDate').textContent = d && !isNaN(d) ? d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') : '';
   }
