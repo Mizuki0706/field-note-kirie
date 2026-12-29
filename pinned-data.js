@@ -257,7 +257,7 @@ window.FIELDNOTES_PINNED = {
       "lon": 140.47294,
       "place": "",
       "title": "弘前れんが倉庫美術館",
-      "tag": "",
+      "tag": "一人旅",
       "yr": "",
       "desc": "",
       "photos": [
